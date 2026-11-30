@@ -1,12 +1,20 @@
 using System.Reflection;
 using EmployeeService.Api.ErrorHandling;
 using EmployeeService.Application;
+using EmployeeService.Application.Common;
 using EmployeeService.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException("Connection string 'Default' is not configured.");
+
+var timeReportingSettings = builder.Configuration
+    .GetSection(TimeReportingSettings.SectionName)
+    .Get<TimeReportingSettings>() ?? new TimeReportingSettings();
+if (timeReportingSettings.MaxHoursPerDay is < 1 or > 24)
+    throw new InvalidOperationException($"TimeReportingSettings:MaxHoursPerDay must be between 1 and 24. Current value: {timeReportingSettings.MaxHoursPerDay}");
+builder.Services.AddSingleton(timeReportingSettings);
 
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
@@ -31,6 +39,12 @@ if (!isGeneratingOpenApiDocument)
 {
     await app.Services.MigrateDatabaseAsync();
 }
+
+app.Use((context, next) =>
+{
+    context.RequestServices.GetRequiredService<RequestClock>();
+    return next(context);
+});
 
 // Every error leaves the service as a Problem Details response.
 app.UseExceptionHandler();

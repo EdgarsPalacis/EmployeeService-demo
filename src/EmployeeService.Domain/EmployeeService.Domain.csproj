@@ -1,6 +1,5 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <Folder Include="Salary\" />
-    <Folder Include="TimeEntries\" />
   </ItemGroup>
 </Project>

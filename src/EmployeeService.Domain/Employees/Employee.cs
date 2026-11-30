@@ -1,4 +1,5 @@
 ﻿using EmployeeService.Domain.Employees.Exceptions;
+using EmployeeService.Domain.TimeEntries;
 
 namespace EmployeeService.Domain.Employees;
 
@@ -23,7 +24,7 @@ public sealed class Employee
     /// <summary>The period without an end date, if there is one. There is never more than one.</summary>
     private EmploymentPeriod? OpenPeriod => _employmentPeriods.SingleOrDefault(period => period.IsOpen);
 
-    public bool IsEmployedOn(DateOnly date) => _employmentPeriods.Any(period => period.Covers(date));
+    public bool IsEmployedOn(DateOnly workDate) => _employmentPeriods.Any(period => period.Covers(workDate));
 
     /// <summary>
     /// Creates a new employee together with the first employment period.
@@ -123,6 +124,13 @@ public sealed class Employee
         FirstName = newFirstName;
         LastName = newLastName;
         Email = newEmail;
+    }
+    
+    public TimeEntry ReportTime(DateOnly workDate, TimeOnly fromTime, TimeOnly toTime)
+    {
+        if (!IsEmployedOn(workDate)) throw EmployeeNotEmployedException.OnDate(workDate);
+
+        return new TimeEntry(Id, workDate, new TimeRange(fromTime, toTime));
     }
 
     private static string RequireName(string value, string parameterName)

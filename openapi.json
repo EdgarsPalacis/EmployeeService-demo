@@ -5,6 +5,355 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/api/v1/employees/{employeeId}/time-entries": {
+      "get": {
+        "tags": [
+          "TimeEntries"
+        ],
+        "summary": "Returns the time entries of the employee.",
+        "description": "Returns all time entries of the employee, oldest first, and within one day by from-time.",
+        "operationId": "listTimeEntries",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionResourceOfTimeEntryResource"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionResourceOfTimeEntryResource"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionResourceOfTimeEntryResource"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "TimeEntries"
+        ],
+        "summary": "Reports time the employee has worked.",
+        "description": "Creates a time entry for one day, from the from-time to the to-time. Times are whole minutes, written as HH:mm:ss, and the to-time must be later than the from-time; an entry cannot cross midnight. Refused with 409 if the work date is in the future, if the employee is not employed on that date, if the entry overlaps another entry of the same day, or if the day's total would exceed the daily limit.",
+        "operationId": "reportTime",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportTimeRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportTimeRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportTimeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeEntryResource"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeEntryResource"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeEntryResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/employees/{employeeId}/time-entries/{timeEntryId}": {
+      "get": {
+        "tags": [
+          "TimeEntries"
+        ],
+        "summary": "Returns one time entry of the employee.",
+        "description": "Returns the work date, the from-time and the to-time of the entry, and its length in minutes. Answers 404 if the entry does not exist or belongs to another employee.",
+        "operationId": "getTimeEntry",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "timeEntryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeEntryResource"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeEntryResource"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeEntryResource"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "TimeEntries"
+        ],
+        "summary": "Updates a time entry.",
+        "description": "Replaces the work date, the from-time and the to-time of the entry, so all three are sent on every update. The corrected entry must pass the same rules as a new one, checked against the employee's other entries of that day: refused with 409 if the work date is in the future, if the employee is not employed on that date, if the entry would overlap another entry, or if the day's total would exceed the daily limit.",
+        "operationId": "updateTimeEntry",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "timeEntryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTimeEntryRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTimeEntryRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTimeEntryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeEntryResource"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeEntryResource"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeEntryResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "TimeEntries"
+        ],
+        "summary": "Deletes a time entry.",
+        "description": "Removes the entry for good; the time it covered can be reported again. Answers 404 if the entry does not exist or belongs to another employee.",
+        "operationId": "deleteTimeEntry",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "timeEntryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/employees/{employeeId}": {
       "get": {
         "tags": [
@@ -227,7 +576,7 @@
           "Employees"
         ],
         "summary": "Registers that the employee leaves the company.",
-        "description": "Ends the open employment period on the given date, the last day of employment. The date may be in the future, but not before the period's start date. Hourly rates scheduled to start after the end date are removed. Refused with 409 if the employee has no open employment period.",
+        "description": "Ends the open employment period on the given date, the last day of employment. The date may be in the future, but not before the period's start date and not before the last day the employee has reported time for. Hourly rates scheduled to start after the end date are removed. Refused with 409 if the employee has no open employment period.",
         "operationId": "leaveEmployee",
         "parameters": [
           {
@@ -659,6 +1008,29 @@
           }
         }
       },
+      "CollectionResourceOfTimeEntryResource": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimeEntryResource"
+            }
+          },
+          "_links": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Link"
+            }
+          }
+        }
+      },
       "CreateEmployeeRequest": {
         "required": [
           "personalCode",
@@ -930,6 +1302,73 @@
           }
         }
       },
+      "ReportTimeRequest": {
+        "required": [
+          "workDate",
+          "fromTime",
+          "toTime"
+        ],
+        "type": "object",
+        "properties": {
+          "workDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "fromTime": {
+            "type": "string",
+            "format": "time"
+          },
+          "toTime": {
+            "type": "string",
+            "format": "time"
+          }
+        }
+      },
+      "TimeEntryResource": {
+        "required": [
+          "id",
+          "workDate",
+          "fromTime",
+          "toTime",
+          "minutes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "fromTime": {
+            "type": "string",
+            "format": "time"
+          },
+          "toTime": {
+            "type": "string",
+            "format": "time"
+          },
+          "minutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "_links": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Link"
+            }
+          }
+        }
+      },
       "UpdateEmployeeRequest": {
         "required": [
           "firstName",
@@ -946,6 +1385,28 @@
           },
           "email": {
             "type": "string"
+          }
+        }
+      },
+      "UpdateTimeEntryRequest": {
+        "required": [
+          "workDate",
+          "fromTime",
+          "toTime"
+        ],
+        "type": "object",
+        "properties": {
+          "workDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "fromTime": {
+            "type": "string",
+            "format": "time"
+          },
+          "toTime": {
+            "type": "string",
+            "format": "time"
           }
         }
       },
@@ -999,6 +1460,9 @@
     }
   },
   "tags": [
+    {
+      "name": "TimeEntries"
+    },
     {
       "name": "Employees"
     }

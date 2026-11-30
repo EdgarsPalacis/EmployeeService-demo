@@ -1,4 +1,5 @@
 using EmployeeService.Domain.Employees;
+using EmployeeService.Domain.TimeEntries;
 using EmployeeService.Infrastructure.Persistence;
 using EmployeeService.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +16,7 @@ public static class DependencyInjection
     {
         services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
         services.AddScoped<IEmployeeRepository, EmployeeRepository>();
+        services.AddScoped<ITimeEntryRepository, TimeEntryRepository>();
 
         return services;
     }

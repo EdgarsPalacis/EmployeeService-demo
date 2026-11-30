@@ -15,4 +15,10 @@ public static class RouteNames
     public const string LeaveEmployee = "leaveEmployee";
     public const string UndoLeave = "undoLeave";
     public const string ChangeRate = "changeRate";
+    
+    public const string ListTimeEntries = "listTimeEntries";
+    public const string GetTimeEntry = "getTimeEntry";
+    public const string ReportTime = "reportTime";
+    public const string UpdateTimeEntry = "updateTimeEntry";
+    public const string DeleteTimeEntry = "deleteTimeEntry";
 }

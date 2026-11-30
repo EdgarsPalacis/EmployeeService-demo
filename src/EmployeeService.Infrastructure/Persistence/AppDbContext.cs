@@ -1,4 +1,5 @@
 using EmployeeService.Domain.Employees;
+using EmployeeService.Domain.TimeEntries;
 using Microsoft.EntityFrameworkCore;
 
 namespace EmployeeService.Infrastructure.Persistence;
@@ -10,6 +11,8 @@ namespace EmployeeService.Infrastructure.Persistence;
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<Employee> Employees => Set<Employee>();
+
+    public DbSet<TimeEntry> TimeEntries => Set<TimeEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

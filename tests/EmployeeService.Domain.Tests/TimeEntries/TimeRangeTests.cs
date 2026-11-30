@@ -57,7 +57,7 @@ public class TimeRangeTests
     [InlineData(12, 0, 13, 0)]   // starts when the other ends
     [InlineData(6, 0, 7, 0)]     // well before
     [InlineData(14, 0, 15, 0)]   // well after
-    public void RangesThatOnlyTouchOrAreApartDoNotOverlap(int fromHour, int fromMinute, int toHour, int toMinute)
+    public void RangesThatShareOnlyAnEndpointOrAreApartDoNotOverlap(int fromHour, int fromMinute, int toHour, int toMinute)
     {
         var morning = Range(9, 0, 12, 0);
         var other = Range(fromHour, fromMinute, toHour, toMinute);

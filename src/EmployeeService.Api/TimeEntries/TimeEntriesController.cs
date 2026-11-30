@@ -1,0 +1,75 @@
+﻿using EmployeeService.Api.Common;
+using EmployeeService.Api.ErrorHandling;
+using EmployeeService.Application.TimeEntries;
+using Microsoft.AspNetCore.Mvc;
+
+namespace EmployeeService.Api.TimeEntries;
+
+[ApiController]
+[Route("api/v1/employees/{employeeId:guid}/time-entries")]
+public sealed class TimeEntriesController(TimeEntryAppService timeEntryAppService) : ControllerBase
+{
+    [HttpGet(Name = RouteNames.ListTimeEntries)]
+    [EndpointSummary("Returns the time entries of the employee.")]
+    [EndpointDescription("Returns all time entries of the employee, oldest first, and within one day by from-time.")]
+    [ProducesResponseType<CollectionResource<TimeEntryResource>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
+    public async Task<ActionResult<CollectionResource<TimeEntryResource>>> ListTimeEntries(Guid employeeId, CancellationToken cancellationToken)
+    {
+        var timeEntries = await timeEntryAppService.ListTimeEntriesAsync(employeeId, cancellationToken);
+
+        return Ok(TimeEntryMapper.ToCollection(timeEntries));
+    }
+
+    [HttpGet("{timeEntryId:guid}", Name = RouteNames.GetTimeEntry)]
+    [EndpointSummary("Returns one time entry of the employee.")]
+    [EndpointDescription("Returns the work date, the from-time and the to-time of the entry, and its length in minutes. Answers 404 if the entry does not exist or belongs to another employee.")]
+    [ProducesResponseType<TimeEntryResource>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
+    public async Task<ActionResult<TimeEntryResource>> GetTimeEntry(Guid employeeId, Guid timeEntryId, CancellationToken cancellationToken)
+    {
+        var timeEntry = await timeEntryAppService.GetTimeEntryAsync(employeeId, timeEntryId, cancellationToken);
+
+        return Ok(TimeEntryMapper.ToResource(timeEntry));
+    }
+
+    [HttpPost(Name = RouteNames.ReportTime)]
+    [EndpointSummary("Reports time the employee has worked.")]
+    [EndpointDescription("Creates a time entry for one day, from the from-time to the to-time. Times are whole minutes, written as HH:mm:ss, and the to-time must be later than the from-time; an entry cannot cross midnight. Refused with 409 if the work date is in the future, if the employee is not employed on that date, if the entry overlaps another entry of the same day, or if the day's total would exceed the daily limit.")]
+    [ProducesResponseType<TimeEntryResource>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemCodes.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ProblemCodes.ContentType)]
+    public async Task<ActionResult<TimeEntryResource>> ReportTime(Guid employeeId, ReportTimeRequest request, CancellationToken cancellationToken)
+    {
+        var timeEntry = await timeEntryAppService.ReportTimeAsync(TimeEntryMapper.ToReportTimeCommand(employeeId, request), cancellationToken);
+
+        return CreatedAtRoute(RouteNames.GetTimeEntry, new { employeeId, timeEntryId = timeEntry.Id }, TimeEntryMapper.ToResource(timeEntry));
+    }
+
+    [HttpPut("{timeEntryId:guid}", Name = RouteNames.UpdateTimeEntry)]
+    [EndpointSummary("Updates a time entry.")]
+    [EndpointDescription("Replaces the work date, the from-time and the to-time of the entry, so all three are sent on every update. The corrected entry must pass the same rules as a new one, checked against the employee's other entries of that day: refused with 409 if the work date is in the future, if the employee is not employed on that date, if the entry would overlap another entry, or if the day's total would exceed the daily limit.")]
+    [ProducesResponseType<TimeEntryResource>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemCodes.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ProblemCodes.ContentType)]
+    public async Task<ActionResult<TimeEntryResource>> UpdateTimeEntry(Guid employeeId, Guid timeEntryId, UpdateTimeEntryRequest request, CancellationToken cancellationToken)
+    {
+        var timeEntry = await timeEntryAppService.UpdateTimeEntryAsync(TimeEntryMapper.ToUpdateCommand(employeeId, timeEntryId, request), cancellationToken);
+
+        return Ok(TimeEntryMapper.ToResource(timeEntry));
+    }
+
+    [HttpDelete("{timeEntryId:guid}", Name = RouteNames.DeleteTimeEntry)]
+    [EndpointSummary("Deletes a time entry.")]
+    [EndpointDescription("Removes the entry for good; the time it covered can be reported again. Answers 404 if the entry does not exist or belongs to another employee.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
+    public async Task<IActionResult> DeleteTimeEntry(Guid employeeId, Guid timeEntryId, CancellationToken cancellationToken)
+    {
+        await timeEntryAppService.DeleteTimeEntryAsync(employeeId, timeEntryId, cancellationToken);
+
+        return NoContent();
+    }
+}
