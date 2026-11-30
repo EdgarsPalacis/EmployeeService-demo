@@ -1952,10 +1952,16 @@
             "format": "date"
           },
           "fromTime": {
+            "examples": [
+              "09:00"
+            ],
             "type": "string",
             "format": "time"
           },
           "toTime": {
+            "examples": [
+              "09:00"
+            ],
             "type": "string",
             "format": "time"
           }
@@ -2161,10 +2167,16 @@
             "format": "date"
           },
           "fromTime": {
+            "examples": [
+              "09:00"
+            ],
             "type": "string",
             "format": "time"
           },
           "toTime": {
+            "examples": [
+              "09:00"
+            ],
             "type": "string",
             "format": "time"
           },
@@ -2219,10 +2231,16 @@
             "format": "date"
           },
           "fromTime": {
+            "examples": [
+              "09:00"
+            ],
             "type": "string",
             "format": "time"
           },
           "toTime": {
+            "examples": [
+              "09:00"
+            ],
             "type": "string",
             "format": "time"
           }

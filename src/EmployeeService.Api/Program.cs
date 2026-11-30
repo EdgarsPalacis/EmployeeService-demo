@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.Json.Nodes;
 using EmployeeService.Api.Common;
 using EmployeeService.Api.ErrorHandling;
 using EmployeeService.Application;
@@ -27,7 +28,19 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 });
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ProblemCodes.ApplyConventions);
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options =>
+{
+    // Without an example, Swagger UI fills a time field with the current time, seconds and milliseconds included.
+    options.AddSchemaTransformer((schema, context, _) =>
+    {
+        if (context.JsonTypeInfo.Type == typeof(TimeOnly))
+        {
+            schema.Examples = [JsonValue.Create("09:00")!];
+        }
+
+        return Task.CompletedTask;
+    });
+});
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<LinkFactory>();
 builder.Services.AddSingleton(TimeProvider.System);

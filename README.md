@@ -4,11 +4,11 @@ A REST service for the employee lifecycle (join, leave, re-join), time reporting
 
 The requirements were intentionally ambiguous. This README states how each ambiguity was resolved and why the solution is built the way it is.
 
-<!-- TODO before submitting: rewrite in my own words, check every statement against the code, remove all TODO comments. -->
-
 ## Running the solution
 
-Prerequisite: the .NET 10 SDK. Nothing else needs to be installed; the database is a SQLite file created on first start.
+Prerequisite: the .NET 10 SDK. Nothing else needs to be installed; 
+
+Clone repository to any folder and run this command to launch application.
 
 ```
 dotnet run --project src/EmployeeService.Api --launch-profile https
@@ -18,12 +18,37 @@ dotnet run --project src/EmployeeService.Api --launch-profile https
 | --- | --- |
 | Swagger UI, to explore and call the API | `https://localhost:7204/swagger` |
 | OpenAPI definition, live | `https://localhost:7204/openapi/v1.json` |
-| OpenAPI definition, committed copy | [openapi.json](openapi.json) |
+| OpenAPI definition, committed copy | [openapi.json](openapi.json) (generated at the build time) |
 | API base path | `https://localhost:7204/api/v1` |
 
-The service uses the ASP.NET Core development certificate for HTTPS. If the browser warns about the certificate, either trust it once with `dotnet dev-certs https --trust`, or use the plain HTTP address `http://localhost:5074`, which the same command also starts.
+The service uses the ASP.NET Core development certificate for HTTPS. If the browser warns about the certificate, either trust it once with `dotnet dev-certs https --trust`, or start the service on plain HTTP with `--launch-profile http` in place of `--launch-profile https` and open `http://localhost:5074/swagger`. With the `https` profile, requests to port 5074 are redirected to HTTPS.
 
-The database file is `src/EmployeeService.Api/employee-service.db`. To start with an empty database, stop the service and delete it together with the two files next to it that end in `-shm` and `-wal`.
+## Database
+
+SQLite the database is used as a persistence layer.
+
+The database file is `src/EmployeeService.Api/employee-service.db`. It is created automatically on the first start. To start with an empty database, stop the service and delete it together with the two files next to it that end in `-shm` and `-wal`.
+
+## Postman
+
+Although Swagger UI contains full documentation with examples, it is more practical to test application using Postman or similar tools that allow to import OpenAPI specification. You can import OpenAPI specification into Postman Collections by pointing to URL <https://localhost:7204/openapi/v1.json>
+
+Start with creating a new employee, for example:
+
+POST <https://localhost:7204>
+
+```json
+{
+  "personalCode": "141078-12345",
+  "firstName": "Jānis",
+  "lastName": "Bērziņš",
+  "email": "jb@example.lv",
+  "startDate": "2026-10-01",
+  "hourlyRate": "25.45"
+}
+```
+
+In the response "Location" header you will get a link to a newly created employee resource along with fully formatted body of EmployeeResource. Each resource contains HAL-friendly navigation links that can be used to examine all possible actions on that resource according to it's current state. GET actions are "clickable" straight away, but POST and PUT actions will require Body to be included (use examples from Swagger page).
 
 ### Running the tests
 
@@ -35,8 +60,6 @@ dotnet test
 - `EmployeeService.Api.Tests` holds integration tests. They start the real application in memory and call it over HTTP, against an in-memory SQLite database and a clock the tests control.
 
 ### A first walk through the API
-
-<!-- TODO: run these steps once in Swagger UI and adjust the example values. -->
 
 1. `POST /api/v1/employees` to join an employee with a start date in the past and an hourly rate. The response contains the employee's `id`. `GET /api/v1/employees` lists everyone.
 2. `POST /api/v1/employees/{employeeId}/time-entries` with `workDate`, `fromTime` and `toTime` to report worked time on a day of last month. Times are written as hours and minutes, for example `09:00`.
@@ -234,6 +257,7 @@ Every error is an [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9
   "status": 409,
   "detail": "The time entry overlaps another entry on that day (11:00 to 13:00).",
   "instance": "/api/v1/employees/0193.../time-entries",
+  "traceId": "00-45878574c4ed2be75f73c9c1172200d7-dcedb7b2ece40658-00",
   "code": "time-entry-overlap"
 }
 ```
@@ -244,6 +268,8 @@ Every error is an [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9
 | 404 | The resource does not exist, or belongs to another employee than the one in the URL. Code `not-found`. |
 | 409 | The request is valid in itself, but the current state refuses it, for example re-joining an employee who is still employed. The same request could succeed at another moment. |
 | 500 | Unexpected failure, with no internal detail exposed. |
+
+Every error also carries a `traceId`, the id of the request, for finding it in logs and traces.
 
 | Code (409) | Meaning |
 | --- | --- |
@@ -277,8 +303,6 @@ Every error is an [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9
 | Removing an employment period entered by mistake | Allow deleting a period that has no time entries |
 
 ## What I would do next
-
-<!-- TODO: keep only what I would really do, in my own words. -->
 
 - **Filtering and sorting on the employee list,** and paging on the time entry list, which grows over the years.
 - **Finer link conditions.** The update and delete links of a time entry are always present; they could disappear while the entry's month is finalized, at the cost of one more query.
