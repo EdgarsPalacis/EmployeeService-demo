@@ -23,6 +23,9 @@ builder.Services.AddControllers().AddJsonOptions(options =>
     // Without these, a missing date or number would silently become its default value.
     options.JsonSerializerOptions.RespectRequiredConstructorParameters = true;
     options.JsonSerializerOptions.RespectNullableAnnotations = true;
+
+    // Times of day are written as hours and minutes, "09:30", because time entries are whole minutes.
+    options.JsonSerializerOptions.Converters.Add(new TimeOnlyJsonConverter());
 });
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ProblemCodes.ApplyConventions);
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();

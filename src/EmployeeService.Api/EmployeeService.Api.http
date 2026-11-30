@@ -28,8 +28,8 @@ Content-Type: application/json
 
 {
   "workDate": "2026-10-05",
-  "fromTime": "09:00:00",
-  "toTime": "17:00:00"
+  "fromTime": "09:00",
+  "toTime": "17:00"
 }
 
 ### Preview the salary of that month
@@ -50,8 +50,8 @@ Content-Type: application/json
 
 {
   "workDate": "2026-10-06",
-  "fromTime": "09:00:00",
-  "toTime": "17:00:00"
+  "fromTime": "09:00",
+  "toTime": "17:00"
 }
 
 ### Revoke the calculation, which opens the month again

@@ -35,7 +35,7 @@ public sealed class TimeEntriesController(TimeEntryAppService timeEntryAppServic
 
     [HttpPost(Name = RouteNames.ReportTime)]
     [EndpointSummary("Reports time the employee has worked.")]
-    [EndpointDescription("Creates a time entry for one day, from the from-time to the to-time. Times are whole minutes, written as HH:mm:ss, and the to-time must be later than the from-time; an entry cannot cross midnight. Refused with 409 if the work date is in the future, if the employee is not employed on that date, if the entry overlaps another entry of the same day, if the day's total would exceed the daily limit, or if the salary of that month is finalized.")]
+    [EndpointDescription("Creates a time entry for one day, from the from-time to the to-time. Times are whole minutes, written as HH:mm (for example 09:30), and the to-time must be later than the from-time; an entry cannot cross midnight. Refused with 409 if the work date is in the future, if the employee is not employed on that date, if the entry overlaps another entry of the same day, if the day's total would exceed the daily limit, or if the salary of that month is finalized.")]
     [ProducesResponseType<TimeEntryResource>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemCodes.ContentType)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]

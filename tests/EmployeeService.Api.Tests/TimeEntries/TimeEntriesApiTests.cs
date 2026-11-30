@@ -87,6 +87,33 @@ public sealed class TimeEntriesApiTests : ApiTestBase
         await ReadProblem(response, HttpStatusCode.Conflict, "employee-not-employed");
     }
 
+    // Time format
+
+    [Fact]
+    public async Task TimesAreAcceptedAndReturnedAsHoursAndMinutes()
+    {
+        var anna = await CreateAnna();
+        var request = new { workDate = "2026-06-12", fromTime = "09:00", toTime = "10:30" };
+
+        var response = await Client.PostAsJsonAsync(TimeEntriesUrl(anna.Id), request);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var json = await response.Content.ReadAsStringAsync();
+        Assert.Contains("\"fromTime\":\"09:00\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"toTime\":\"10:30\"", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TimeThatIsNotATimeReturns400()
+    {
+        var anna = await CreateAnna();
+        var request = new { workDate = "2026-06-12", fromTime = "nine", toTime = "10:30" };
+
+        var response = await Client.PostAsJsonAsync(TimeEntriesUrl(anna.Id), request);
+
+        await ReadProblem(response, HttpStatusCode.BadRequest, "validation");
+    }
+
     // Overlap
 
     [Fact]

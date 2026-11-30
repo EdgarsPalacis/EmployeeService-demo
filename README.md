@@ -41,7 +41,7 @@ dotnet test
 <!-- TODO: run these steps once in Swagger UI and adjust the example values. -->
 
 1. `POST /api/v1/employees` to join an employee with a start date in the past and an hourly rate. The response contains the employee's `id`. `GET /api/v1/employees` lists everyone.
-2. `POST /api/v1/employees/{employeeId}/time-entries` with `workDate`, `fromTime` and `toTime` to report worked time on a day of last month. Times are written as `09:00:00`.
+2. `POST /api/v1/employees/{employeeId}/time-entries` with `workDate`, `fromTime` and `toTime` to report worked time on a day of last month. Times are written as hours and minutes, for example `09:00`.
 3. `GET /api/v1/employees/{employeeId}/salary-preview?year=2026&month=10` to see the salary for that month without closing it.
 4. `POST /api/v1/salary-calculations` with `year` and `month` to calculate that month for all employees and lock it.
 5. Try to report time in the locked month: the service answers 409 with code `month-finalized`.
