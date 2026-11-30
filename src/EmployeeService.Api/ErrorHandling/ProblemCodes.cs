@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EmployeeService.Api.ErrorHandling;
@@ -16,6 +17,7 @@ internal static class ProblemCodes
     public const string ContentType = "application/problem+json";
 
     private const string CodeKey = "code";
+    private const string TraceIdKey = "traceId";
     private const string TypePrefix = "urn:employee-service:problem:";
 
     public static void SetCode(ProblemDetails problem, string code) => problem.Extensions[CodeKey] = code;
@@ -46,5 +48,9 @@ internal static class ProblemCodes
         // The type is an identifier only. It does not resolve to a page.
         problem.Type = TypePrefix + code;
         problem.Instance ??= httpContext.Request.Path;
+
+        // The id of this request, for finding it in logs and traces. The framework adds it to the problems
+        // it builds itself; adding it here gives it to the ones built by the exception handler as well.
+        problem.Extensions.TryAdd(TraceIdKey, Activity.Current?.Id ?? httpContext.TraceIdentifier);
     }
 }
