@@ -10,6 +10,11 @@ public interface ITimeEntryRepository
     /// <summary>All entries of the employee, oldest first.</summary>
     Task<IReadOnlyList<TimeEntry>> ListByEmployeeAsync(Guid employeeId, CancellationToken cancellationToken);
 
+    /// <summary>The employee's entries with a work date from fromDate to toDate, both included, oldest first.</summary>
+    Task<IReadOnlyList<TimeEntry>> ListByEmployeeAndDateRangeAsync(Guid employeeId, DateOnly fromDate, DateOnly toDate, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<TimeEntry>> ListByDateRangeAsync(DateOnly fromDate, DateOnly toDate, CancellationToken cancellationToken);
+
     /// <summary>The latest day the employee has reported time for, or null if there are no entries.</summary>
     Task<DateOnly?> FindLatestWorkDateAsync(Guid employeeId, CancellationToken cancellationToken);
 

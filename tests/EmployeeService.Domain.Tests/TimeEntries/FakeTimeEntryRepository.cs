@@ -28,6 +28,29 @@ internal sealed class FakeTimeEntryRepository : ITimeEntryRepository
         return Task.FromResult(entries);
     }
 
+    public Task<IReadOnlyList<TimeEntry>> ListByEmployeeAndDateRangeAsync(Guid employeeId, DateOnly fromDate, DateOnly toDate, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<TimeEntry> entries = _entries
+            .Where(entry => entry.EmployeeId == employeeId && entry.WorkDate >= fromDate && entry.WorkDate <= toDate)
+            .OrderBy(entry => entry.WorkDate)
+            .ThenBy(entry => entry.TimeRange.From)
+            .ToList();
+
+        return Task.FromResult(entries);
+    }
+
+    public Task<IReadOnlyList<TimeEntry>> ListByDateRangeAsync(DateOnly fromDate, DateOnly toDate, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<TimeEntry> entries = _entries
+            .Where(entry => entry.WorkDate >= fromDate && entry.WorkDate <= toDate)
+            .OrderBy(entry => entry.EmployeeId)
+            .ThenBy(entry => entry.WorkDate)
+            .ThenBy(entry => entry.TimeRange.From)
+            .ToList();
+
+        return Task.FromResult(entries);
+    }
+
     public Task<DateOnly?> FindLatestWorkDateAsync(Guid employeeId, CancellationToken cancellationToken)
     {
         var workDates = _entries.Where(entry => entry.EmployeeId == employeeId).Select(entry => entry.WorkDate).ToList();

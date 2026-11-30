@@ -354,6 +354,224 @@
         }
       }
     },
+    "/api/v1/salary-calculations/{salaryCalculationId}": {
+      "get": {
+        "tags": [
+          "SalaryCalculations"
+        ],
+        "summary": "Returns one salary calculation.",
+        "description": "Returns the calculation of one month with its status, all its lines and the total. A line covers one employee, one employment period and one hourly rate. Revoked calculations stay readable.",
+        "operationId": "getSalaryCalculation",
+        "parameters": [
+          {
+            "name": "salaryCalculationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryCalculationResource"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryCalculationResource"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryCalculationResource"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/salary-calculations": {
+      "post": {
+        "tags": [
+          "SalaryCalculations"
+        ],
+        "summary": "Calculates the salary of all employees for one month.",
+        "description": "Creates a finalized salary calculation for a calendar month, covering every employee who reported time in it. Each line amount is the minutes worked, divided by 60, times the hourly rate in force, rounded to 2 places; the total is the sum of the lines. A month without time entries gives a calculation with no lines. Refused with 409 if the month has not ended yet, or if it already has a finalized calculation.",
+        "operationId": "calculateSalary",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalculateSalaryRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalculateSalaryRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalculateSalaryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryCalculationResource"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryCalculationResource"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryCalculationResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "SalaryCalculations"
+        ],
+        "summary": "Returns all salary calculations.",
+        "description": "Returns every salary calculation, finalized and revoked, newest month first, each with its lines and total.",
+        "operationId": "listSalaryCalculations",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionResourceOfSalaryCalculationResource"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionResourceOfSalaryCalculationResource"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionResourceOfSalaryCalculationResource"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/salary-calculations/{salaryCalculationId}/revocation": {
+      "post": {
+        "tags": [
+          "SalaryCalculations"
+        ],
+        "summary": "Revokes a salary calculation.",
+        "description": "Marks the calculation as revoked and reopens its month, so the month can be corrected and calculated again. The revoked calculation stays readable. Refused with 409 if the calculation is already revoked.",
+        "operationId": "revokeSalaryCalculation",
+        "parameters": [
+          {
+            "name": "salaryCalculationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryCalculationResource"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryCalculationResource"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryCalculationResource"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/employees/{employeeId}": {
       "get": {
         "tags": [
@@ -960,10 +1178,179 @@
           }
         }
       }
+    },
+    "/api/v1/employees/{employeeId}/salary-preview": {
+      "get": {
+        "tags": [
+          "Employees"
+        ],
+        "summary": "Previews the salary of one employee for one month.",
+        "description": "Calculates what the employee would be paid for the given year and month from the time reported so far, with the same calculation as calculateSalary: one line per employment period and hourly rate, and the total. It is read-only: nothing is stored and the month is not locked, so it can be asked for any month, including the current one.",
+        "operationId": "previewSalary",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "maximum": 9999,
+              "minimum": 1,
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "schema": {
+              "maximum": 12,
+              "minimum": 1,
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryPreviewResource"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryPreviewResource"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalaryPreviewResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/employees/{employeeId}/salary-calculations": {
+      "get": {
+        "tags": [
+          "Employees"
+        ],
+        "summary": "Returns the salary calculations of one employee.",
+        "description": "Returns every salary calculation that includes the employee, finalized and revoked, newest month first. Each item holds only this employee's lines and their sum; the lines of other employees are not shown.",
+        "operationId": "listEmployeeSalaryCalculations",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionResourceOfEmployeeSalaryCalculationResource"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionResourceOfEmployeeSalaryCalculationResource"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionResourceOfEmployeeSalaryCalculationResource"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "CalculateSalaryRequest": {
+        "required": [
+          "year",
+          "month"
+        ],
+        "type": "object",
+        "properties": {
+          "year": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "month": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ChangeRateRequest": {
         "required": [
           "effectiveFrom",
@@ -985,6 +1372,29 @@
           }
         }
       },
+      "CollectionResourceOfEmployeeSalaryCalculationResource": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmployeeSalaryCalculationResource"
+            }
+          },
+          "_links": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Link"
+            }
+          }
+        }
+      },
       "CollectionResourceOfEmploymentPeriodResource": {
         "required": [
           "items"
@@ -995,6 +1405,29 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/EmploymentPeriodResource"
+            }
+          },
+          "_links": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Link"
+            }
+          }
+        }
+      },
+      "CollectionResourceOfSalaryCalculationResource": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalaryCalculationResource"
             }
           },
           "_links": {
@@ -1175,6 +1608,69 @@
           }
         }
       },
+      "EmployeeSalaryCalculationResource": {
+        "required": [
+          "salaryCalculationId",
+          "year",
+          "month",
+          "status",
+          "finalizedAt",
+          "revokedAt",
+          "total",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "salaryCalculationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "year": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "month": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "status": {
+            "type": "string"
+          },
+          "finalizedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revokedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalaryCalculationLineResource"
+            }
+          }
+        }
+      },
       "EmploymentPeriodResource": {
         "required": [
           "id",
@@ -1324,6 +1820,187 @@
           }
         }
       },
+      "SalaryCalculationLineResource": {
+        "required": [
+          "employeeId",
+          "employmentPeriodId",
+          "hourlyRate",
+          "firstWorkDate",
+          "lastWorkDate",
+          "minutes",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "employmentPeriodId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "hourlyRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "firstWorkDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "lastWorkDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "minutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "SalaryCalculationResource": {
+        "required": [
+          "id",
+          "year",
+          "month",
+          "status",
+          "finalizedAt",
+          "revokedAt",
+          "total",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "year": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "month": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "status": {
+            "type": "string"
+          },
+          "finalizedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revokedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalaryCalculationLineResource"
+            }
+          },
+          "_links": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Link"
+            }
+          }
+        }
+      },
+      "SalaryPreviewResource": {
+        "required": [
+          "employeeId",
+          "year",
+          "month",
+          "total",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "year": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "month": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalaryCalculationLineResource"
+            }
+          },
+          "_links": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Link"
+            }
+          }
+        }
+      },
       "TimeEntryResource": {
         "required": [
           "id",
@@ -1462,6 +2139,9 @@
   "tags": [
     {
       "name": "TimeEntries"
+    },
+    {
+      "name": "SalaryCalculations"
     },
     {
       "name": "Employees"

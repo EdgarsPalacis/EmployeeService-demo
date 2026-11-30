@@ -1,0 +1,60 @@
+﻿using EmployeeService.Api.Common;
+using EmployeeService.Api.ErrorHandling;
+using EmployeeService.Application.Salary;
+using Microsoft.AspNetCore.Mvc;
+
+namespace EmployeeService.Api.Salary;
+
+[ApiController]
+[Route("api/v1/salary-calculations")]
+public sealed class SalaryCalculationsController(SalaryAppService salaryAppService) : ControllerBase
+{
+    [HttpGet("{salaryCalculationId:guid}", Name = RouteNames.GetSalaryCalculation)]
+    [EndpointSummary("Returns one salary calculation.")]
+    [EndpointDescription("Returns the calculation of one month with its status, all its lines and the total. A line covers one employee, one employment period and one hourly rate. Revoked calculations stay readable.")]
+    [ProducesResponseType<SalaryCalculationResource>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
+    public async Task<ActionResult<SalaryCalculationResource>> GetSalaryCalculation(Guid salaryCalculationId, CancellationToken cancellationToken)
+    {
+        var calculation = await salaryAppService.GetSalaryCalculationAsync(salaryCalculationId, cancellationToken);
+
+        return Ok(SalaryMapper.ToResource(calculation));
+    }
+
+    [HttpPost(Name = RouteNames.CalculateSalary)]
+    [EndpointSummary("Calculates the salary of all employees for one month.")]
+    [EndpointDescription("Creates a finalized salary calculation for a calendar month, covering every employee who reported time in it. Each line amount is the minutes worked, divided by 60, times the hourly rate in force, rounded to 2 places; the total is the sum of the lines. A month without time entries gives a calculation with no lines. Refused with 409 if the month has not ended yet, or if it already has a finalized calculation.")]
+    [ProducesResponseType<SalaryCalculationResource>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemCodes.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ProblemCodes.ContentType)]
+    public async Task<ActionResult<SalaryCalculationResource>> CalculateSalary(CalculateSalaryRequest request, CancellationToken cancellationToken)
+    {
+        var calculation = await salaryAppService.CalculateSalaryAsync(request.Year, request.Month, cancellationToken);
+
+        return CreatedAtRoute(RouteNames.GetSalaryCalculation, new { salaryCalculationId = calculation.Id }, SalaryMapper.ToResource(calculation));
+    }
+
+    [HttpGet(Name = RouteNames.ListSalaryCalculations)]
+    [EndpointSummary("Returns all salary calculations.")]
+    [EndpointDescription("Returns every salary calculation, finalized and revoked, newest month first, each with its lines and total.")]
+    [ProducesResponseType<CollectionResource<SalaryCalculationResource>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<CollectionResource<SalaryCalculationResource>>> ListSalaryCalculations(CancellationToken cancellationToken)
+    {
+        var calculations = await salaryAppService.ListSalaryCalculationsAsync(employeeId: null, cancellationToken);
+
+        return Ok(SalaryMapper.ToCollection(calculations));
+    }
+
+    [HttpPost("{salaryCalculationId:guid}/revocation", Name = RouteNames.RevokeSalaryCalculation)]
+    [EndpointSummary("Revokes a salary calculation.")]
+    [EndpointDescription("Marks the calculation as revoked and reopens its month, so the month can be corrected and calculated again. The revoked calculation stays readable. Refused with 409 if the calculation is already revoked.")]
+    [ProducesResponseType<SalaryCalculationResource>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ProblemCodes.ContentType)]
+    public async Task<ActionResult<SalaryCalculationResource>> RevokeSalaryCalculation(Guid salaryCalculationId, CancellationToken cancellationToken)
+    {
+        var calculation = await salaryAppService.RevokeSalaryCalculationAsync(salaryCalculationId, cancellationToken);
+
+        return Ok(SalaryMapper.ToResource(calculation));
+    }
+}

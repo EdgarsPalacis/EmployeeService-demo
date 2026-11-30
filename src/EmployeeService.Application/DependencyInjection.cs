@@ -1,5 +1,6 @@
 ﻿using EmployeeService.Application.Common;
 using EmployeeService.Application.Employees;
+using EmployeeService.Application.Salary;
 using EmployeeService.Application.TimeEntries;
 using EmployeeService.Domain.Employees;
 using EmployeeService.Domain.TimeEntries;
@@ -17,6 +18,7 @@ public static class DependencyInjection
 
         services.AddScoped<EmployeeAppService>();
         services.AddScoped<TimeEntryAppService>();
+        services.AddScoped<SalaryAppService>();
 
         return services;
     }

@@ -1,6 +1,9 @@
 ﻿using System.Globalization;
 using EmployeeService.Domain.Employees;
 using EmployeeService.Domain.Employees.Exceptions;
+using EmployeeService.Domain.Salary;
+using EmployeeService.Domain.Salary.Exceptions;
+using EmployeeService.Domain.Tests.Salary;
 using EmployeeService.Domain.TimeEntries;
 using EmployeeService.Domain.TimeEntries.Exceptions;
 
@@ -17,12 +20,13 @@ public class TimeReportServiceTests
     private static readonly DateOnly Tomorrow = new(2026, 6, 16);
 
     private readonly FakeTimeEntryRepository _repository = new();
+    private readonly FakeSalaryCalculationRepository _salaryCalculations = new();
     private readonly TimeReportService _service;
     private readonly Employee _anna = Employee.Join("010190-12345", "Anna", "Ozola", "anna@inbox.lv", Start, 15.50m);
 
     public TimeReportServiceTests()
     {
-        _service = new TimeReportService(_repository);
+        _service = new TimeReportService(_repository, _salaryCalculations);
     }
 
     private static TimeOnly At(string time) => TimeOnly.ParseExact(time, "HH:mm", CultureInfo.InvariantCulture);
@@ -297,7 +301,7 @@ public class TimeReportServiceTests
         var morning = await ReportTime(_anna, LastFriday, "09:00", "12:00");
         var afternoon = await ReportTime(_anna, LastFriday, "13:00", "17:00");
 
-        _service.DeleteTime(morning);
+        await _service.DeleteTimeAsync(morning, CancellationToken.None);
 
         Assert.Same(afternoon, Assert.Single(_repository.Entries));
     }
@@ -306,9 +310,93 @@ public class TimeReportServiceTests
     public async Task TimeOfADeletedEntryCanBeReportedAgain()
     {
         var entry = await ReportTime(_anna, LastFriday, "09:00", "12:00");
-        _service.DeleteTime(entry);
+        await _service.DeleteTimeAsync(entry, CancellationToken.None);
 
         await ReportTime(_anna, LastFriday, "09:00", "12:00");
+
+        Assert.Single(_repository.Entries);
+    }
+
+    // Month lock. May 2026 is finalized in these tests; today is 15 June.
+
+    private static readonly YearMonth May = new(2026, 5);
+    private static readonly DateOnly May4 = new(2026, 5, 4);
+    private static readonly DateOnly April30 = new(2026, 4, 30);
+    private static readonly DateOnly June1 = new(2026, 6, 1);
+
+    [Fact]
+    public async Task TimeCannotBeReportedInAFinalizedMonth()
+    {
+        _salaryCalculations.Finalize(May);
+
+        await Assert.ThrowsAsync<MonthFinalizedException>(() => ReportTime(_anna, May4, "09:00", "12:00"));
+
+        Assert.Empty(_repository.Entries);
+    }
+
+    [Theory]
+    [InlineData(2026, 4, 30)]   // the day before the finalized month
+    [InlineData(2026, 6, 1)]    // the day after it
+    public async Task TimeCanBeReportedOutsideTheFinalizedMonth(int year, int month, int day)
+    {
+        _salaryCalculations.Finalize(May);
+
+        await ReportTime(_anna, new DateOnly(year, month, day), "09:00", "12:00");
+
+        Assert.Single(_repository.Entries);
+    }
+
+    [Fact]
+    public async Task EntryInAFinalizedMonthCannotBeUpdated()
+    {
+        var entry = await ReportTime(_anna, May4, "09:00", "12:00");
+        _salaryCalculations.Finalize(May);
+
+        await Assert.ThrowsAsync<MonthFinalizedException>(() => UpdateTime(entry, May4, "09:00", "13:00"));
+
+        Assert.Equal(new TimeRange(At("09:00"), At("12:00")), entry.TimeRange);
+    }
+
+    [Fact]
+    public async Task EntryCannotBeMovedOutOfAFinalizedMonth()
+    {
+        var entry = await ReportTime(_anna, May4, "09:00", "12:00");
+        _salaryCalculations.Finalize(May);
+
+        await Assert.ThrowsAsync<MonthFinalizedException>(() => UpdateTime(entry, June1, "09:00", "12:00"));
+
+        Assert.Equal(May4, entry.WorkDate);
+    }
+
+    [Fact]
+    public async Task EntryCannotBeMovedIntoAFinalizedMonth()
+    {
+        var entry = await ReportTime(_anna, April30, "09:00", "12:00");
+        _salaryCalculations.Finalize(May);
+
+        await Assert.ThrowsAsync<MonthFinalizedException>(() => UpdateTime(entry, May4, "09:00", "12:00"));
+
+        Assert.Equal(April30, entry.WorkDate);
+    }
+
+    [Fact]
+    public async Task EntryInAFinalizedMonthCannotBeDeleted()
+    {
+        var entry = await ReportTime(_anna, May4, "09:00", "12:00");
+        _salaryCalculations.Finalize(May);
+
+        await Assert.ThrowsAsync<MonthFinalizedException>(() => _service.DeleteTimeAsync(entry, CancellationToken.None));
+
+        Assert.Single(_repository.Entries);
+    }
+
+    [Fact]
+    public async Task RevokingTheCalculationOpensTheMonthAgain()
+    {
+        var calculation = _salaryCalculations.Finalize(May);
+        calculation.Revoke(DateTimeOffset.UnixEpoch);
+
+        await ReportTime(_anna, May4, "09:00", "12:00");
 
         Assert.Single(_repository.Entries);
     }

@@ -12,6 +12,11 @@ internal sealed class EmployeeRepository(AppDbContext dbContext) : IEmployeeRepo
     public Task<Employee?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
         dbContext.Employees.SingleOrDefaultAsync(employee => employee.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<Employee>> ListByIdsAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken) =>
+        await dbContext.Employees
+            .Where(employee => ids.Contains(employee.Id))
+            .ToListAsync(cancellationToken);
+
     public Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken) =>
         dbContext.Employees.AnyAsync(employee => employee.Id == id, cancellationToken);
 

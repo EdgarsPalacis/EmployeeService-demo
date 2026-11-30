@@ -21,4 +21,11 @@ public static class RouteNames
     public const string ReportTime = "reportTime";
     public const string UpdateTimeEntry = "updateTimeEntry";
     public const string DeleteTimeEntry = "deleteTimeEntry";
+
+    public const string PreviewSalary = "previewSalary";
+    public const string ListEmployeeSalaryCalculations = "listEmployeeSalaryCalculations";
+    public const string ListSalaryCalculations = "listSalaryCalculations";
+    public const string CalculateSalary = "calculateSalary";
+    public const string GetSalaryCalculation = "getSalaryCalculation";
+    public const string RevokeSalaryCalculation = "revokeSalaryCalculation";
 }

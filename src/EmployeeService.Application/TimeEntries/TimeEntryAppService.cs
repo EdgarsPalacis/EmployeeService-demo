@@ -69,7 +69,7 @@ public sealed class TimeEntryAppService(
     {
         var timeEntry = await GetTimeEntryAsync(employeeId, timeEntryId, cancellationToken);
 
-        timeReportService.DeleteTime(timeEntry);
+        await timeReportService.DeleteTimeAsync(timeEntry, cancellationToken);
 
         await timeEntryRepository.SaveChangesAsync(cancellationToken);
     }

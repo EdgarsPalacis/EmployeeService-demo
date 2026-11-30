@@ -80,6 +80,8 @@ public sealed class EmployeeAppService(IEmployeeRepository employeeRepository, E
     {
         var employee = await LoadEmployeeAsync(employeeId, cancellationToken);
 
+        // The domain service checks the rule that needs the salary calculations.
+        await employmentService.EnsureRateChangeIsAllowedAsync(effectiveFrom, cancellationToken);
         employee.ChangeRate(effectiveFrom, hourlyRate);
 
         await employeeRepository.SaveChangesAsync(cancellationToken);

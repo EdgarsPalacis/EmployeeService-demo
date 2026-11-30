@@ -35,7 +35,7 @@ public sealed class TimeEntriesController(TimeEntryAppService timeEntryAppServic
 
     [HttpPost(Name = RouteNames.ReportTime)]
     [EndpointSummary("Reports time the employee has worked.")]
-    [EndpointDescription("Creates a time entry for one day, from the from-time to the to-time. Times are whole minutes, written as HH:mm:ss, and the to-time must be later than the from-time; an entry cannot cross midnight. Refused with 409 if the work date is in the future, if the employee is not employed on that date, if the entry overlaps another entry of the same day, or if the day's total would exceed the daily limit.")]
+    [EndpointDescription("Creates a time entry for one day, from the from-time to the to-time. Times are whole minutes, written as HH:mm:ss, and the to-time must be later than the from-time; an entry cannot cross midnight. Refused with 409 if the work date is in the future, if the employee is not employed on that date, if the entry overlaps another entry of the same day, if the day's total would exceed the daily limit, or if the salary of that month is finalized.")]
     [ProducesResponseType<TimeEntryResource>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemCodes.ContentType)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
@@ -49,7 +49,7 @@ public sealed class TimeEntriesController(TimeEntryAppService timeEntryAppServic
 
     [HttpPut("{timeEntryId:guid}", Name = RouteNames.UpdateTimeEntry)]
     [EndpointSummary("Updates a time entry.")]
-    [EndpointDescription("Replaces the work date, the from-time and the to-time of the entry, so all three are sent on every update. The corrected entry must pass the same rules as a new one, checked against the employee's other entries of that day: refused with 409 if the work date is in the future, if the employee is not employed on that date, if the entry would overlap another entry, or if the day's total would exceed the daily limit.")]
+    [EndpointDescription("Replaces the work date, the from-time and the to-time of the entry, so all three are sent on every update. The corrected entry must pass the same rules as a new one, checked against the employee's other entries of that day: refused with 409 if the work date is in the future, if the employee is not employed on that date, if the entry would overlap another entry, if the day's total would exceed the daily limit, or if the salary of the entry's month or of the new month is finalized.")]
     [ProducesResponseType<TimeEntryResource>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemCodes.ContentType)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
@@ -63,9 +63,10 @@ public sealed class TimeEntriesController(TimeEntryAppService timeEntryAppServic
 
     [HttpDelete("{timeEntryId:guid}", Name = RouteNames.DeleteTimeEntry)]
     [EndpointSummary("Deletes a time entry.")]
-    [EndpointDescription("Removes the entry for good; the time it covered can be reported again. Answers 404 if the entry does not exist or belongs to another employee.")]
+    [EndpointDescription("Removes the entry for good; the time it covered can be reported again. Answers 404 if the entry does not exist or belongs to another employee. Refused with 409 if the salary of the entry's month is finalized.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ProblemCodes.ContentType)]
     public async Task<IActionResult> DeleteTimeEntry(Guid employeeId, Guid timeEntryId, CancellationToken cancellationToken)
     {
         await timeEntryAppService.DeleteTimeEntryAsync(employeeId, timeEntryId, cancellationToken);

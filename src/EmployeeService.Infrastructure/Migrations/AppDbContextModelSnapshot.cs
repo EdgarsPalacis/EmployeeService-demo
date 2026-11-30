@@ -75,6 +75,37 @@ namespace EmployeeService.Infrastructure.Migrations
                     b.ToTable("EmploymentPeriods", (string)null);
                 });
 
+            modelBuilder.Entity("EmployeeService.Domain.Salary.SalaryCalculation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("FinalizedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("YearMonth")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Month");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("YearMonth")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'Finalized'");
+
+                    b.ToTable("SalaryCalculations", (string)null);
+                });
+
             modelBuilder.Entity("EmployeeService.Domain.TimeEntries.TimeEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -100,6 +131,8 @@ namespace EmployeeService.Infrastructure.Migrations
                         });
 
                     b.HasKey("Id");
+
+                    b.HasIndex("WorkDate");
 
                     b.HasIndex("EmployeeId", "WorkDate");
 
@@ -134,6 +167,59 @@ namespace EmployeeService.Infrastructure.Migrations
                         });
 
                     b.Navigation("HourlyRates");
+                });
+
+            modelBuilder.Entity("EmployeeService.Domain.Salary.SalaryCalculation", b =>
+                {
+                    b.OwnsMany("EmployeeService.Domain.Salary.SalaryCalculationLine", "Lines", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<decimal>("Amount")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("EmployeeId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("EmploymentPeriodId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<DateOnly>("FirstWorkDate")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<DateOnly>("LastWorkDate")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<int>("Minutes")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<decimal>("Rate")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("SalaryCalculationId")
+                                .HasColumnType("TEXT");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("EmployeeId");
+
+                            b1.HasIndex("SalaryCalculationId");
+
+                            b1.ToTable("SalaryCalculationLines", (string)null);
+
+                            b1.HasOne("EmployeeService.Domain.Employees.Employee", null)
+                                .WithMany()
+                                .HasForeignKey("EmployeeId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired();
+
+                            b1.WithOwner()
+                                .HasForeignKey("SalaryCalculationId");
+                        });
+
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("EmployeeService.Domain.TimeEntries.TimeEntry", b =>

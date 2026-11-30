@@ -1,4 +1,5 @@
 using EmployeeService.Domain.Employees;
+using EmployeeService.Domain.Salary;
 using EmployeeService.Domain.TimeEntries;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,6 +14,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Employee> Employees => Set<Employee>();
 
     public DbSet<TimeEntry> TimeEntries => Set<TimeEntry>();
+
+    public DbSet<SalaryCalculation> SalaryCalculations => Set<SalaryCalculation>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

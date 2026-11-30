@@ -25,6 +25,21 @@ internal sealed class TimeEntryRepository(AppDbContext dbContext) : ITimeEntryRe
             .ThenBy(entry => entry.TimeRange.From)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<TimeEntry>> ListByEmployeeAndDateRangeAsync(Guid employeeId, DateOnly fromDate, DateOnly toDate, CancellationToken cancellationToken) =>
+        await dbContext.TimeEntries
+            .Where(entry => entry.EmployeeId == employeeId && entry.WorkDate >= fromDate && entry.WorkDate <= toDate)
+            .OrderBy(entry => entry.WorkDate)
+            .ThenBy(entry => entry.TimeRange.From)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<TimeEntry>> ListByDateRangeAsync(DateOnly fromDate, DateOnly toDate, CancellationToken cancellationToken) =>
+        await dbContext.TimeEntries
+            .Where(entry => entry.WorkDate >= fromDate && entry.WorkDate <= toDate)
+            .OrderBy(entry => entry.EmployeeId)
+            .ThenBy(entry => entry.WorkDate)
+            .ThenBy(entry => entry.TimeRange.From)
+            .ToListAsync(cancellationToken);
+
     public Task<DateOnly?> FindLatestWorkDateAsync(Guid employeeId, CancellationToken cancellationToken) =>
         dbContext.TimeEntries
             .Where(entry => entry.EmployeeId == employeeId)

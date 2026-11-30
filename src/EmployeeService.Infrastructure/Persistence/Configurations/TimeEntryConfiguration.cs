@@ -34,5 +34,8 @@ internal sealed class TimeEntryConfiguration : IEntityTypeConfiguration<TimeEntr
 
         // Every rule and every list reads the entries of one employee, mostly for one day.
         builder.HasIndex(entry => new { entry.EmployeeId, entry.WorkDate });
+
+        // The monthly salary calculation reads the entries of all employees for a date range.
+        builder.HasIndex(entry => entry.WorkDate);
     }
 }
