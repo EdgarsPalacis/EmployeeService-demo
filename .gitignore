@@ -1,0 +1,16 @@
+bin/
+obj/
+/packages/
+riderModule.iml
+/_ReSharper.Caches/
+
+# Local working files, not part of the submission
+.idea/
+
+# SQLite database files
+*.db
+*.db-shm
+*.db-wal
+
+# Rider and ReSharper user settings
+*.DotSettings.user
