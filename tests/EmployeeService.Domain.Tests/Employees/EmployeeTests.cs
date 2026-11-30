@@ -156,7 +156,7 @@ public class EmployeeTests
     {
         var employee = JoinAnna();
 
-        Assert.Throws<InvalidEmploymentEndDate>(() => employee.Leave(Start.AddDays(-1)));
+        Assert.Throws<InvalidEmploymentEndDateException>(() => employee.Leave(Start.AddDays(-1)));
     }
 
     [Fact]
@@ -165,7 +165,7 @@ public class EmployeeTests
         var employee = JoinAnna();
         employee.Leave(Start.AddMonths(3));
 
-        Assert.Throws<EmployeeNotEmployed>(() => employee.Leave(Start.AddMonths(4)));
+        Assert.Throws<EmployeeNotEmployedException>(() => employee.Leave(Start.AddMonths(4)));
     }
 
     [Fact]
@@ -213,7 +213,7 @@ public class EmployeeTests
     {
         var employee = JoinAnna();
 
-        Assert.Throws<LeaveCannotBeUndone>(() => employee.UndoLeave());
+        Assert.Throws<LeaveCannotBeUndoneException>(() => employee.UndoLeave());
     }
 
     [Fact]
@@ -284,7 +284,7 @@ public class EmployeeTests
     {
         var employee = JoinAnna();
 
-        Assert.Throws<EmployeeAlreadyEmployed>(() => employee.Rejoin(Start.AddMonths(6), 17m));
+        Assert.Throws<EmployeeAlreadyEmployedException>(() => employee.Rejoin(Start.AddMonths(6), 17m));
     }
 
     [Fact]
@@ -292,7 +292,7 @@ public class EmployeeTests
     {
         var employee = JoinAnna(startDate: Start.AddYears(5));
 
-        Assert.Throws<EmployeeAlreadyEmployed>(() => employee.Rejoin(Start.AddYears(6), 17m));
+        Assert.Throws<EmployeeAlreadyEmployedException>(() => employee.Rejoin(Start.AddYears(6), 17m));
     }
 
     [Theory]
@@ -305,7 +305,7 @@ public class EmployeeTests
         var endDate = Start.AddMonths(3);
         employee.Leave(endDate);
 
-        Assert.Throws<EmploymentPeriodOverlap>(
+        Assert.Throws<EmploymentPeriodOverlapException>(
             () => employee.Rejoin(endDate.AddDays(daysAfterPreviousEndDate), 17m));
     }
 
@@ -342,7 +342,7 @@ public class EmployeeTests
         var employee = JoinAnna();
         employee.Leave(Start.AddMonths(3));
 
-        Assert.Throws<EmployeeNotEmployed>(() => employee.ChangeRate(Start.AddMonths(2), 18m));
+        Assert.Throws<EmployeeNotEmployedException>(() => employee.ChangeRate(Start.AddMonths(2), 18m));
     }
 
     [Theory]
@@ -352,7 +352,7 @@ public class EmployeeTests
     {
         var employee = JoinAnna();
 
-        Assert.Throws<InvalidRateEffectiveDate>(() => employee.ChangeRate(Start.AddDays(daysAfterStart), 18m));
+        Assert.Throws<InvalidRateEffectiveDateException>(() => employee.ChangeRate(Start.AddDays(daysAfterStart), 18m));
     }
 
     [Theory]
@@ -364,7 +364,7 @@ public class EmployeeTests
         var latestRateDate = Start.AddMonths(2);
         employee.ChangeRate(latestRateDate, 18m);
 
-        Assert.Throws<InvalidRateEffectiveDate>(
+        Assert.Throws<InvalidRateEffectiveDateException>(
             () => employee.ChangeRate(latestRateDate.AddDays(daysAfterLatestRate), 20m));
     }
 

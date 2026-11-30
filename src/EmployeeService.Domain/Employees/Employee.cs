@@ -53,7 +53,7 @@ public sealed class Employee
     /// </remarks>
     public void Leave(DateOnly endDate)
     {
-        var period = OpenPeriod ?? throw EmployeeNotEmployed.NoOpenPeriod();
+        var period = OpenPeriod ?? throw EmployeeNotEmployedException.NoOpenPeriod();
 
         period.SetEndDate(endDate);
     }
@@ -64,7 +64,7 @@ public sealed class Employee
     /// </summary>
     public void UndoLeave()
     {
-        if (OpenPeriod is not null) throw LeaveCannotBeUndone.NoLeaveRegistered();
+        if (OpenPeriod is not null) throw LeaveCannotBeUndoneException.NoLeaveRegistered();
 
         // An employee always has at least one period: Join creates the first.
         var latestPeriod = _employmentPeriods.MaxBy(period => period.StartDate)!;
@@ -76,12 +76,12 @@ public sealed class Employee
     /// </summary>
     public void Rejoin(DateOnly startDate, decimal hourlyRate)
     {
-        if (OpenPeriod is not null) throw new EmployeeAlreadyEmployed();
+        if (OpenPeriod is not null) throw new EmployeeAlreadyEmployedException();
 
         // An employee always has at least one period, and with no open period the latest one has an end date.
         var latestPeriod = _employmentPeriods.MaxBy(period => period.StartDate)!;
         var previousEndDate = latestPeriod.EndDate!.Value;
-        if (startDate <= previousEndDate) throw new EmploymentPeriodOverlap(startDate, previousEndDate);
+        if (startDate <= previousEndDate) throw new EmploymentPeriodOverlapException(startDate, previousEndDate);
 
         _employmentPeriods.Add(new EmploymentPeriod(startDate, new HourlyRate(hourlyRate)));
     }
@@ -96,7 +96,7 @@ public sealed class Employee
     /// </remarks>
     public void ChangeRate(DateOnly effectiveFrom, decimal hourlyRate)
     {
-        var period = OpenPeriod ?? throw EmployeeNotEmployed.NoOpenPeriod();
+        var period = OpenPeriod ?? throw EmployeeNotEmployedException.NoOpenPeriod();
 
         period.ChangeRate(effectiveFrom, new HourlyRate(hourlyRate));
     }

@@ -1,6 +1,9 @@
 ﻿namespace EmployeeService.Application.Employees;
 
-public class JoinEmployeeCommand
-{
-    
-}
+public sealed record JoinEmployeeCommand(
+    string PersonalCode,
+    string FirstName,
+    string LastName,
+    string Email,
+    DateOnly StartDate,
+    decimal HourlyRate);

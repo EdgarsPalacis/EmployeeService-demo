@@ -1,6 +1,14 @@
-﻿namespace EmployeeService.Application;
+﻿using EmployeeService.Application.Employees;
+using Microsoft.Extensions.DependencyInjection;
 
-public class DependencyInjection
+namespace EmployeeService.Application;
+
+public static class DependencyInjection
 {
-    
+    public static IServiceCollection AddApplication(this IServiceCollection services)
+    {
+        services.AddScoped<EmployeeAppService>();
+
+        return services;
+    }
 }

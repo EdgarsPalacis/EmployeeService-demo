@@ -1,4 +1,6 @@
+using EmployeeService.Domain.Employees;
 using EmployeeService.Infrastructure.Persistence;
+using EmployeeService.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -12,6 +14,7 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString)
     {
         services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
+        services.AddScoped<IEmployeeRepository, EmployeeRepository>();
 
         return services;
     }

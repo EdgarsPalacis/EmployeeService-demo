@@ -36,7 +36,7 @@ public sealed class EmploymentPeriod
     {
         if (endDate < StartDate)
         {
-            throw InvalidEmploymentEndDate.BeforeStartDate(endDate, StartDate);
+            throw InvalidEmploymentEndDateException.BeforeStartDate(endDate, StartDate);
         }
 
         EndDate = endDate;
@@ -51,13 +51,13 @@ public sealed class EmploymentPeriod
     {
         if (!IsOpen)
         {
-            throw InvalidRateEffectiveDate.PeriodHasEndDate();
+            throw InvalidRateEffectiveDateException.PeriodHasEndDate();
         }
 
         var latest = _rates.Max(r => r.EffectiveFrom);
         if (effectiveFrom <= latest)
         {
-            throw InvalidRateEffectiveDate.NotAfterLatestRate(latest);
+            throw InvalidRateEffectiveDateException.NotAfterLatestRate(latest);
         }
 
         _rates.Add(new EffectiveRate(effectiveFrom, rate));

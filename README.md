@@ -99,7 +99,7 @@ flowchart TD
 | Project | Responsibility |
 | --- | --- |
 | `EmployeeService.Domain` | Aggregates, value objects, domain services, repository interfaces, domain exceptions. References nothing. |
-| `EmployeeService.Application` | One use case per operation, transaction boundaries, paging and sorting inputs. |
+| `EmployeeService.Application` | One application service per aggregate, with one method per operation; transaction boundaries, paging and sorting inputs. |
 | `EmployeeService.Infrastructure` | EF Core context and mappings, repository implementations, migrations. |
 | `EmployeeService.Api` | Controllers, request and response models, mappers, link service, error handling, OpenAPI. |
 

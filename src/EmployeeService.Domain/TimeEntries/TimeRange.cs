@@ -13,7 +13,7 @@ public sealed record TimeRange
     {
         if (!IsWholeMinute(from)) throw new ArgumentException("The from-time must be a whole minute.", nameof(from));
         if (!IsWholeMinute(to)) throw new ArgumentException("The to-time must be a whole minute.", nameof(to));
-        if (to <= from) throw new InvalidTimeRange(from, to);
+        if (to <= from) throw new InvalidTimeRangeException(from, to);
         From = from;
         To = to;
     }

@@ -2,5 +2,5 @@
 
 namespace EmployeeService.Domain.Employees.Exceptions;
 
-public sealed class EmployeeAlreadyEmployed()
+public sealed class EmployeeAlreadyEmployedException()
     : DomainException("employee-already-employed", "The employee already has an open employment period.");
