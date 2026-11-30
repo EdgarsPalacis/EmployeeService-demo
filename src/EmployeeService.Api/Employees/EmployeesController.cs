@@ -13,8 +13,6 @@ namespace EmployeeService.Api.Employees;
 [ApiController]
 [Route("api/v1/employees")]
 public sealed class EmployeesController(
-    EmployeeAppService employeeAppService,
-    SalaryAppService salaryAppService,
     RequestClock requestClock,
     LinkFactory linkFactory) : ControllerBase
 {
@@ -24,11 +22,12 @@ public sealed class EmployeesController(
     [ProducesResponseType<PagedResource<EmployeeResource>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemCodes.ContentType)]
     public async Task<ActionResult<PagedResource<EmployeeResource>>> ListEmployees(
+        [FromServices] ListEmployeesHandler handler,
         [Range(1, int.MaxValue)] int page = 1,
         [Range(1, PagedList<object>.MaxPageSize)] int pageSize = PagedList<object>.DefaultPageSize,
         CancellationToken cancellationToken = default)
     {
-        var employees = await employeeAppService.ListEmployeesAsync(page, pageSize, cancellationToken);
+        var employees = await handler.HandleAsync(new ListEmployeesQuery(page, pageSize), cancellationToken);
 
         return Ok(EmployeeMapper.ToPagedResource(employees, requestClock.Today, linkFactory));
     }
@@ -38,9 +37,9 @@ public sealed class EmployeesController(
     [EndpointDescription("Returns the employee's details and, if the employee is employed today, the current employment period with the hourly rate in force today.")]
     [ProducesResponseType<EmployeeResource>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
-    public async Task<ActionResult<EmployeeResource>> GetEmployee(Guid employeeId, CancellationToken cancellationToken)
+    public async Task<ActionResult<EmployeeResource>> GetEmployee(Guid employeeId, [FromServices] GetEmployeeHandler handler, CancellationToken cancellationToken)
     {
-        var employee = await employeeAppService.GetEmployeeAsync(employeeId, cancellationToken);
+        var employee = await handler.HandleAsync(new GetEmployeeQuery(employeeId), cancellationToken);
 
         return Ok(EmployeeMapper.ToResource(employee, requestClock.Today, linkFactory));
     }
@@ -51,9 +50,9 @@ public sealed class EmployeesController(
     [ProducesResponseType<EmployeeResource>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemCodes.ContentType)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ProblemCodes.ContentType)]
-    public async Task<ActionResult<EmployeeResource>> CreateEmployee(CreateEmployeeRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<EmployeeResource>> CreateEmployee(CreateEmployeeRequest request, [FromServices] JoinEmployeeHandler handler, CancellationToken cancellationToken)
     {
-        var employee = await employeeAppService.JoinEmployeeAsync(EmployeeMapper.ToCreateCommand(request), cancellationToken);
+        var employee = await handler.HandleAsync(EmployeeMapper.ToCreateCommand(request), cancellationToken);
 
         return CreatedAtRoute(RouteNames.GetEmployee, new { employeeId = employee.Id }, EmployeeMapper.ToResource(employee, requestClock.Today, linkFactory));
     }
@@ -65,9 +64,9 @@ public sealed class EmployeesController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemCodes.ContentType)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ProblemCodes.ContentType)]
-    public async Task<ActionResult<EmployeeResource>> UpdateEmployee(Guid employeeId, UpdateEmployeeRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<EmployeeResource>> UpdateEmployee(Guid employeeId, UpdateEmployeeRequest request, [FromServices] UpdateEmployeeHandler handler, CancellationToken cancellationToken)
     {
-        var employee = await employeeAppService.UpdateEmployeeAsync(employeeId, EmployeeMapper.ToUpdateCommand(request), cancellationToken);
+        var employee = await handler.HandleAsync(EmployeeMapper.ToUpdateCommand(employeeId, request), cancellationToken);
 
         return Ok(EmployeeMapper.ToResource(employee, requestClock.Today, linkFactory));
     }
@@ -79,9 +78,9 @@ public sealed class EmployeesController(
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemCodes.ContentType)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ProblemCodes.ContentType)]
-    public async Task<ActionResult<EmployeeResource>> LeaveEmployee(Guid employeeId, EndEmploymentRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<EmployeeResource>> LeaveEmployee(Guid employeeId, EndEmploymentRequest request, [FromServices] LeaveEmployeeHandler handler, CancellationToken cancellationToken)
     {
-        var employee = await employeeAppService.LeaveEmployeeAsync(employeeId, request.EndDate, cancellationToken);
+        var employee = await handler.HandleAsync(new LeaveEmployeeCommand(employeeId, request.EndDate), cancellationToken);
 
         return Ok(EmployeeMapper.ToResource(employee, requestClock.Today, linkFactory));
     }
@@ -92,9 +91,9 @@ public sealed class EmployeesController(
     [ProducesResponseType<EmployeeResource>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ProblemCodes.ContentType)]
-    public async Task<ActionResult<EmployeeResource>> UndoLeave(Guid employeeId, CancellationToken cancellationToken)
+    public async Task<ActionResult<EmployeeResource>> UndoLeave(Guid employeeId, [FromServices] UndoLeaveHandler handler, CancellationToken cancellationToken)
     {
-        var employee = await employeeAppService.UndoLeaveAsync(employeeId, cancellationToken);
+        var employee = await handler.HandleAsync(new UndoLeaveCommand(employeeId), cancellationToken);
 
         return Ok(EmployeeMapper.ToResource(employee, requestClock.Today, linkFactory));
     }
@@ -106,9 +105,9 @@ public sealed class EmployeesController(
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemCodes.ContentType)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ProblemCodes.ContentType)]
-    public async Task<ActionResult<EmployeeResource>> RejoinEmployee(Guid employeeId, RejoinEmployeeRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<EmployeeResource>> RejoinEmployee(Guid employeeId, RejoinEmployeeRequest request, [FromServices] RejoinEmployeeHandler handler, CancellationToken cancellationToken)
     {
-        var employee = await employeeAppService.RejoinEmployeeAsync(employeeId, request.StartDate, request.HourlyRate, cancellationToken);
+        var employee = await handler.HandleAsync(new RejoinEmployeeCommand(employeeId, request.StartDate, request.HourlyRate), cancellationToken);
 
         return CreatedAtRoute(RouteNames.ListEmploymentPeriods, new { employeeId = employee.Id }, EmployeeMapper.ToResource(employee, requestClock.Today, linkFactory));
     }
@@ -120,9 +119,9 @@ public sealed class EmployeesController(
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemCodes.ContentType)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ProblemCodes.ContentType)]
-    public async Task<ActionResult<EmployeeResource>> ChangeHourlyRate(Guid employeeId, ChangeRateRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<EmployeeResource>> ChangeHourlyRate(Guid employeeId, ChangeRateRequest request, [FromServices] ChangeRateHandler handler, CancellationToken cancellationToken)
     {
-        var employee = await employeeAppService.ChangeRateAsync(employeeId, request.EffectiveFrom, request.HourlyRate, cancellationToken);
+        var employee = await handler.HandleAsync(new ChangeRateCommand(employeeId, request.EffectiveFrom, request.HourlyRate), cancellationToken);
 
         return Ok(EmployeeMapper.ToResource(employee, requestClock.Today, linkFactory));
     }
@@ -132,9 +131,9 @@ public sealed class EmployeesController(
     [EndpointDescription("Returns all employment periods, newest first. Each period has its start date, its end date if there is one, and every hourly rate with the date it took effect, oldest first.")]
     [ProducesResponseType<CollectionResource<EmploymentPeriodResource>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
-    public async Task<ActionResult<CollectionResource<EmploymentPeriodResource>>> ListEmploymentPeriods(Guid employeeId, CancellationToken cancellationToken)
+    public async Task<ActionResult<CollectionResource<EmploymentPeriodResource>>> ListEmploymentPeriods(Guid employeeId, [FromServices] GetEmployeeHandler handler, CancellationToken cancellationToken)
     {
-        var employee = await employeeAppService.GetEmployeeAsync(employeeId, cancellationToken);
+        var employee = await handler.HandleAsync(new GetEmployeeQuery(employeeId), cancellationToken);
 
         return Ok(EmployeeMapper.ToEmploymentPeriodCollection(employee));
     }
@@ -145,10 +144,10 @@ public sealed class EmployeesController(
     [ProducesResponseType<SalaryPreviewResource>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, ProblemCodes.ContentType)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
-    public async Task<ActionResult<SalaryPreviewResource>> PreviewSalary(Guid employeeId, [Range(1, 9999)] int year, [Range(1, 12)] int month, CancellationToken cancellationToken)
+    public async Task<ActionResult<SalaryPreviewResource>> PreviewSalary(Guid employeeId, [Range(1, 9999)] int year, [Range(1, 12)] int month, [FromServices] PreviewSalaryHandler handler, CancellationToken cancellationToken)
     {
         var yearMonth = new YearMonth(year, month);
-        var lines = await salaryAppService.PreviewSalaryAsync(employeeId, yearMonth, cancellationToken);
+        var lines = await handler.HandleAsync(new PreviewSalaryQuery(employeeId, yearMonth), cancellationToken);
 
         return Ok(SalaryCalculationMapper.ToPreviewResource(employeeId, yearMonth, lines));
     }
@@ -158,9 +157,9 @@ public sealed class EmployeesController(
     [EndpointDescription("Returns every salary calculation that includes the employee, finalized and revoked, newest month first. Each item holds only this employee's lines and their sum; the lines of other employees are not shown.")]
     [ProducesResponseType<CollectionResource<EmployeeSalaryCalculationResource>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
-    public async Task<ActionResult<CollectionResource<EmployeeSalaryCalculationResource>>> ListEmployeeSalaryCalculations(Guid employeeId, CancellationToken cancellationToken)
+    public async Task<ActionResult<CollectionResource<EmployeeSalaryCalculationResource>>> ListEmployeeSalaryCalculations(Guid employeeId, [FromServices] ListEmployeeSalaryCalculationsHandler handler, CancellationToken cancellationToken)
     {
-        var calculations = await salaryAppService.ListSalaryCalculationsAsync(employeeId, cancellationToken);
+        var calculations = await handler.HandleAsync(new ListEmployeeSalaryCalculationsQuery(employeeId), cancellationToken);
 
         return Ok(SalaryCalculationMapper.ToEmployeeCollection(employeeId, calculations));
     }

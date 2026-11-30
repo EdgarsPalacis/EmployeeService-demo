@@ -7,15 +7,15 @@ namespace EmployeeService.Api.Salary;
 
 [ApiController]
 [Route("api/v1/salary-calculations")]
-public sealed class SalaryCalculationsController(SalaryAppService salaryAppService, LinkFactory linkFactory) : ControllerBase{
+public sealed class SalaryCalculationsController(LinkFactory linkFactory) : ControllerBase{
     [HttpGet("{salaryCalculationId:guid}", Name = RouteNames.GetSalaryCalculation)]
     [EndpointSummary("Returns one salary calculation.")]
     [EndpointDescription("Returns the calculation of one month with its status, all its lines and the total. A line covers one employee, one employment period and one hourly rate. Revoked calculations stay readable.")]
     [ProducesResponseType<SalaryCalculationResource>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
-    public async Task<ActionResult<SalaryCalculationResource>> GetSalaryCalculation(Guid salaryCalculationId, CancellationToken cancellationToken)
+    public async Task<ActionResult<SalaryCalculationResource>> GetSalaryCalculation(Guid salaryCalculationId, [FromServices] GetSalaryCalculationHandler handler, CancellationToken cancellationToken)
     {
-        var calculation = await salaryAppService.GetSalaryCalculationAsync(salaryCalculationId, cancellationToken);
+        var calculation = await handler.HandleAsync(new GetSalaryCalculationQuery(salaryCalculationId), cancellationToken);
 
         return Ok(SalaryCalculationMapper.ToResource(calculation, linkFactory));
     }
@@ -26,9 +26,9 @@ public sealed class SalaryCalculationsController(SalaryAppService salaryAppServi
     [ProducesResponseType<SalaryCalculationResource>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemCodes.ContentType)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ProblemCodes.ContentType)]
-    public async Task<ActionResult<SalaryCalculationResource>> CalculateSalary(CalculateSalaryRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<SalaryCalculationResource>> CalculateSalary(CalculateSalaryRequest request, [FromServices] CalculateSalaryHandler handler, CancellationToken cancellationToken)
     {
-        var calculation = await salaryAppService.CalculateSalaryAsync(request.Year, request.Month, cancellationToken);
+        var calculation = await handler.HandleAsync(new CalculateSalaryCommand(request.Year, request.Month), cancellationToken);
 
         return CreatedAtRoute(RouteNames.GetSalaryCalculation, new { salaryCalculationId = calculation.Id }, SalaryCalculationMapper.ToResource(calculation, linkFactory));
     }
@@ -37,9 +37,9 @@ public sealed class SalaryCalculationsController(SalaryAppService salaryAppServi
     [EndpointSummary("Returns all salary calculations.")]
     [EndpointDescription("Returns every salary calculation, finalized and revoked, newest month first, each with its lines and total.")]
     [ProducesResponseType<CollectionResource<SalaryCalculationResource>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<CollectionResource<SalaryCalculationResource>>> ListSalaryCalculations(CancellationToken cancellationToken)
+    public async Task<ActionResult<CollectionResource<SalaryCalculationResource>>> ListSalaryCalculations([FromServices] ListSalaryCalculationsHandler handler, CancellationToken cancellationToken)
     {
-        var calculations = await salaryAppService.ListSalaryCalculationsAsync(employeeId: null, cancellationToken);
+        var calculations = await handler.HandleAsync(new ListSalaryCalculationsQuery(), cancellationToken);
 
         return Ok(SalaryCalculationMapper.ToCollection(calculations, linkFactory));
     }
@@ -50,9 +50,9 @@ public sealed class SalaryCalculationsController(SalaryAppService salaryAppServi
     [ProducesResponseType<SalaryCalculationResource>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ProblemCodes.ContentType)]
-    public async Task<ActionResult<SalaryCalculationResource>> RevokeSalaryCalculation(Guid salaryCalculationId, CancellationToken cancellationToken)
+    public async Task<ActionResult<SalaryCalculationResource>> RevokeSalaryCalculation(Guid salaryCalculationId, [FromServices] RevokeSalaryCalculationHandler handler, CancellationToken cancellationToken)
     {
-        var calculation = await salaryAppService.RevokeSalaryCalculationAsync(salaryCalculationId, cancellationToken);
+        var calculation = await handler.HandleAsync(new RevokeSalaryCalculationCommand(salaryCalculationId), cancellationToken);
 
         return Ok(SalaryCalculationMapper.ToResource(calculation, linkFactory));
     }

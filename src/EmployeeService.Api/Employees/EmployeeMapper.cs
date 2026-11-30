@@ -86,9 +86,10 @@ internal static class EmployeeMapper
             HourlyRate: createRequest.HourlyRate);
     }
 
-    internal static UpdateEmployeeCommand ToUpdateCommand(UpdateEmployeeRequest updateRequest)
+    internal static UpdateEmployeeCommand ToUpdateCommand(Guid employeeId, UpdateEmployeeRequest updateRequest)
     {
         return new UpdateEmployeeCommand(
+            EmployeeId: employeeId,
             FirstName: updateRequest.FirstName,
             LastName: updateRequest.LastName,
             Email: updateRequest.Email);

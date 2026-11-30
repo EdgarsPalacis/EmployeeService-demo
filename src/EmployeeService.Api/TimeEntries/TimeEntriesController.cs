@@ -7,16 +7,16 @@ namespace EmployeeService.Api.TimeEntries;
 
 [ApiController]
 [Route("api/v1/employees/{employeeId:guid}/time-entries")]
-public sealed class TimeEntriesController(TimeEntryAppService timeEntryAppService, LinkFactory linkFactory) : ControllerBase
+public sealed class TimeEntriesController(LinkFactory linkFactory) : ControllerBase
 {
     [HttpGet(Name = RouteNames.ListTimeEntries)]
     [EndpointSummary("Returns the time entries of the employee.")]
     [EndpointDescription("Returns all time entries of the employee, oldest first, and within one day by from-time.")]
     [ProducesResponseType<CollectionResource<TimeEntryResource>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
-    public async Task<ActionResult<CollectionResource<TimeEntryResource>>> ListTimeEntries(Guid employeeId, CancellationToken cancellationToken)
+    public async Task<ActionResult<CollectionResource<TimeEntryResource>>> ListTimeEntries(Guid employeeId, [FromServices] ListTimeEntriesHandler handler, CancellationToken cancellationToken)
     {
-        var timeEntries = await timeEntryAppService.ListTimeEntriesAsync(employeeId, cancellationToken);
+        var timeEntries = await handler.HandleAsync(new ListTimeEntriesQuery(employeeId), cancellationToken);
 
         return Ok(TimeEntryMapper.ToCollection(timeEntries, linkFactory));
     }
@@ -26,9 +26,9 @@ public sealed class TimeEntriesController(TimeEntryAppService timeEntryAppServic
     [EndpointDescription("Returns the work date, the from-time and the to-time of the entry, and its length in minutes. Answers 404 if the entry does not exist or belongs to another employee.")]
     [ProducesResponseType<TimeEntryResource>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
-    public async Task<ActionResult<TimeEntryResource>> GetTimeEntry(Guid employeeId, Guid timeEntryId, CancellationToken cancellationToken)
+    public async Task<ActionResult<TimeEntryResource>> GetTimeEntry(Guid employeeId, Guid timeEntryId, [FromServices] GetTimeEntryHandler handler, CancellationToken cancellationToken)
     {
-        var timeEntry = await timeEntryAppService.GetTimeEntryAsync(employeeId, timeEntryId, cancellationToken);
+        var timeEntry = await handler.HandleAsync(new GetTimeEntryQuery(employeeId, timeEntryId), cancellationToken);
 
         return Ok(TimeEntryMapper.ToResource(timeEntry, linkFactory));
     }
@@ -40,9 +40,9 @@ public sealed class TimeEntriesController(TimeEntryAppService timeEntryAppServic
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemCodes.ContentType)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ProblemCodes.ContentType)]
-    public async Task<ActionResult<TimeEntryResource>> ReportTime(Guid employeeId, ReportTimeRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<TimeEntryResource>> ReportTime(Guid employeeId, ReportTimeRequest request, [FromServices] ReportTimeHandler handler, CancellationToken cancellationToken)
     {
-        var timeEntry = await timeEntryAppService.ReportTimeAsync(TimeEntryMapper.ToReportTimeCommand(employeeId, request), cancellationToken);
+        var timeEntry = await handler.HandleAsync(TimeEntryMapper.ToReportTimeCommand(employeeId, request), cancellationToken);
 
         return CreatedAtRoute(RouteNames.GetTimeEntry, new { employeeId, timeEntryId = timeEntry.Id }, TimeEntryMapper.ToResource(timeEntry, linkFactory));
     }
@@ -54,9 +54,9 @@ public sealed class TimeEntriesController(TimeEntryAppService timeEntryAppServic
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemCodes.ContentType)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ProblemCodes.ContentType)]
-    public async Task<ActionResult<TimeEntryResource>> UpdateTimeEntry(Guid employeeId, Guid timeEntryId, UpdateTimeEntryRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<TimeEntryResource>> UpdateTimeEntry(Guid employeeId, Guid timeEntryId, UpdateTimeEntryRequest request, [FromServices] UpdateTimeEntryHandler handler, CancellationToken cancellationToken)
     {
-        var timeEntry = await timeEntryAppService.UpdateTimeEntryAsync(TimeEntryMapper.ToUpdateCommand(employeeId, timeEntryId, request), cancellationToken);
+        var timeEntry = await handler.HandleAsync(TimeEntryMapper.ToUpdateCommand(employeeId, timeEntryId, request), cancellationToken);
 
         return Ok(TimeEntryMapper.ToResource(timeEntry, linkFactory));
     }
@@ -67,9 +67,9 @@ public sealed class TimeEntriesController(TimeEntryAppService timeEntryAppServic
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ProblemCodes.ContentType)]
-    public async Task<IActionResult> DeleteTimeEntry(Guid employeeId, Guid timeEntryId, CancellationToken cancellationToken)
+    public async Task<IActionResult> DeleteTimeEntry(Guid employeeId, Guid timeEntryId, [FromServices] DeleteTimeEntryHandler handler, CancellationToken cancellationToken)
     {
-        await timeEntryAppService.DeleteTimeEntryAsync(employeeId, timeEntryId, cancellationToken);
+        await handler.HandleAsync(new DeleteTimeEntryCommand(employeeId, timeEntryId), cancellationToken);
 
         return NoContent();
     }

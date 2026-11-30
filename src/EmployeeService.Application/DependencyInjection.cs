@@ -16,9 +16,27 @@ public static class DependencyInjection
         services.AddScoped<TimeReportService>();
         services.AddScoped<EmploymentService>();
 
-        services.AddScoped<EmployeeAppService>();
-        services.AddScoped<TimeEntryAppService>();
-        services.AddScoped<SalaryAppService>();
+        services.AddScoped<ListEmployeesHandler>();
+        services.AddScoped<GetEmployeeHandler>();
+        services.AddScoped<JoinEmployeeHandler>();
+        services.AddScoped<UpdateEmployeeHandler>();
+        services.AddScoped<LeaveEmployeeHandler>();
+        services.AddScoped<UndoLeaveHandler>();
+        services.AddScoped<RejoinEmployeeHandler>();
+        services.AddScoped<ChangeRateHandler>();
+
+        services.AddScoped<ListTimeEntriesHandler>();
+        services.AddScoped<GetTimeEntryHandler>();
+        services.AddScoped<ReportTimeHandler>();
+        services.AddScoped<UpdateTimeEntryHandler>();
+        services.AddScoped<DeleteTimeEntryHandler>();
+
+        services.AddScoped<PreviewSalaryHandler>();
+        services.AddScoped<ListSalaryCalculationsHandler>();
+        services.AddScoped<ListEmployeeSalaryCalculationsHandler>();
+        services.AddScoped<GetSalaryCalculationHandler>();
+        services.AddScoped<CalculateSalaryHandler>();
+        services.AddScoped<RevokeSalaryCalculationHandler>();
 
         return services;
     }
