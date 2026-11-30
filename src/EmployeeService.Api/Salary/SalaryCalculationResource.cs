@@ -12,7 +12,6 @@ public sealed record SalaryCalculationResource(
     decimal Total,
     IReadOnlyList<SalaryCalculationLineResource> Lines) : Resource;
 
-// One employee, one employment period, one hourly rate.
 public sealed record SalaryCalculationLineResource(
     Guid EmployeeId,
     Guid EmploymentPeriodId,

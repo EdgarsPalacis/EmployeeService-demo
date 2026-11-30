@@ -1,9 +1,5 @@
 namespace EmployeeService.Api;
 
-/// <summary>
-/// The name of every operation. The same string is the route name, the link relation,
-/// and the OpenAPI operationId, so links and documentation can never drift apart.
-/// </summary>
 public static class RouteNames
 {
     public const string ListEmployees = "listEmployees";

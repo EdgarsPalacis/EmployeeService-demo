@@ -12,16 +12,13 @@ internal sealed class EmploymentPeriodConfiguration : IEntityTypeConfiguration<E
     {
         builder.ToTable("EmploymentPeriods");
 
-        // Ids are created in the domain. Without ValueGeneratedNever, EF Core would take a new period
-        // that already has an id for an existing row and try to update it instead of inserting it.
+        // Ids come from the domain. Without this, EF Core treats a new entity that has an id as an existing row.
         builder.HasKey(period => period.Id);
         builder.Property(period => period.Id).ValueGeneratedNever();
 
         builder.Property(period => period.StartDate).IsRequired();
         builder.Property(period => period.EndDate);
 
-        // The rate history is a value collection owned by the period: its own table,
-        // one row per effective date, always loaded and saved with the period.
         builder.OwnsMany(period => period.HourlyRates, rates =>
         {
             rates.ToTable("EffectiveRates");
@@ -32,7 +29,6 @@ internal sealed class EmploymentPeriodConfiguration : IEntityTypeConfiguration<E
                 .HasConversion(rate => rate.Value, value => new HourlyRate(value))
                 .IsRequired();
 
-            // A period has at most one rate per date.
             rates.HasKey(PeriodIdColumn, nameof(EffectiveRate.EffectiveFrom));
         });
         builder.Navigation(period => period.HourlyRates)

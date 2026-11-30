@@ -97,7 +97,6 @@ public sealed class EmployeeLinksApiTests : ApiTestBase
     {
         var anna = await CreateAnna(Start);
 
-        // Leave through the link, then undo the leave through the link the answer offers.
         var leaveLink = LinksOf(anna)["leaveEmployee"];
         var left = await Read<EmployeeResource>(await Client.PostAsJsonAsync(leaveLink.Href, new EndEmploymentRequest(March31)));
 

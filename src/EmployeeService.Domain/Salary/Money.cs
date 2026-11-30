@@ -2,10 +2,6 @@
 
 namespace EmployeeService.Domain.Salary;
 
-/// <summary>
-/// A non-negative amount in the single currency of the service, always held with 2 decimal places.
-/// Rounding is half away from zero, the rule stated in the design.
-/// </summary>
 public sealed record Money
 {
     public Money(decimal amount)

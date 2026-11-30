@@ -3,10 +3,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EmployeeService.Infrastructure.Persistence.Repositories;
 
-/// <summary>
-/// Loads and saves the Employee aggregate as a whole: an employee always comes
-/// with its employment periods and their rate history.
-/// </summary>
 internal sealed class EmployeeRepository(AppDbContext dbContext) : IEmployeeRepository
 {
     public Task<Employee?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>

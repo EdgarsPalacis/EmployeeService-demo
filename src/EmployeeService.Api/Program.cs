@@ -19,12 +19,10 @@ builder.Services.AddSingleton(timeReportingSettings);
 
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
-    // A request body must contain every field of its record, and null only where the record allows it.
-    // Without these, a missing date or number would silently become its default value.
+    // Missing fields are rejected instead of silently becoming default values.
     options.JsonSerializerOptions.RespectRequiredConstructorParameters = true;
     options.JsonSerializerOptions.RespectNullableAnnotations = true;
 
-    // Times of day are written as hours and minutes, "09:30", because time entries are whole minutes.
     options.JsonSerializerOptions.Converters.Add(new TimeOnlyJsonConverter());
 });
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ProblemCodes.ApplyConventions);
@@ -38,26 +36,23 @@ builder.Services.AddInfrastructure(connectionString);
 
 var app = builder.Build();
 
-// The build starts this application to generate the OpenAPI document (see the project file).
-// The database must not be created or migrated as a side effect of a build.
+// The build starts the application to generate openapi.json; it must not touch the database.
 var isGeneratingOpenApiDocument = Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
 if (!isGeneratingOpenApiDocument)
 {
     await app.Services.MigrateDatabaseAsync();
 }
 
+// Fix the request's time before anything else runs.
 app.Use((context, next) =>
 {
     context.RequestServices.GetRequiredService<RequestClock>();
     return next(context);
 });
 
-// Every error leaves the service as a Problem Details response.
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
-// The OpenAPI document and Swagger UI are available in every environment,
-// so the API can be explored however the service is started.
 app.MapOpenApi();
 app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Employee Service v1"));
 

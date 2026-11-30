@@ -20,7 +20,6 @@ public sealed class SalaryCalculation
 
     public IReadOnlyList<SalaryCalculationLine> Lines => _lines;
     
-    /// <summary>The sum of the line amounts. Each line is already rounded.</summary>
     public Money Total => SalaryCalculator.Total(_lines);
 
     public static void EnsureMonthHasEnded(YearMonth yearMonth, DateOnly today)

@@ -429,11 +429,8 @@ public sealed class EmployeesApiTests : ApiTestBase
         await ReadProblem(response, HttpStatusCode.NotFound, "not-found");
     }
 
-    // Helpers. The "Send" methods return the raw response, for the test's own assertions.
-    // The others are for arranging a test: they check that the call succeeded.
+    // Helpers
 
-    // Two resources with the same links still hold two separate link objects,
-    // so the data is compared without them. The links have their own tests.
     private static EmployeeResource WithoutLinks(EmployeeResource employee) => employee with { Links = null };
 
     private static CreateEmployeeRequest AnnaRequest() => new(

@@ -26,10 +26,6 @@ internal static class SalaryCalculationMapper
         return new CollectionResource<SalaryCalculationResource>(calculations.Select(calculation => ToResource(calculation, linkFactory)).ToList());
     }
 
-    /// <summary>
-    /// The calculations as one employee sees them: each reduced to that employee's lines,
-    /// with their sum as the total. Lines of other employees are left out.
-    /// </summary>
     internal static CollectionResource<EmployeeSalaryCalculationResource> ToEmployeeCollection(Guid employeeId, IReadOnlyList<SalaryCalculation> calculations)
     {
         return new CollectionResource<EmployeeSalaryCalculationResource>(
@@ -73,9 +69,6 @@ internal static class SalaryCalculationMapper
             Amount: line.Amount.Amount);
     }
 
-    /// <summary>
-    /// A calculation can be revoked only while it is finalized, so the link is offered only then.
-    /// </summary>
     private static Dictionary<string, Link> LinksOf(SalaryCalculation calculation, LinkFactory linkFactory)
     {
         var id = new { salaryCalculationId = calculation.Id };

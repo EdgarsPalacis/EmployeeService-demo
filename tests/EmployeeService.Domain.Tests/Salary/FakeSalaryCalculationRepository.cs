@@ -2,15 +2,10 @@
 
 namespace EmployeeService.Domain.Tests.Salary;
 
-/// <summary>
-/// A salary calculation repository that keeps the calculations in a list,
-/// so the domain services can be tested without a database.
-/// </summary>
 internal sealed class FakeSalaryCalculationRepository : ISalaryCalculationRepository
 {
     private readonly List<SalaryCalculation> _calculations = [];
 
-    /// <summary>Adds a finalized calculation without lines for the month, which locks it.</summary>
     public SalaryCalculation Finalize(YearMonth month)
     {
         var calculation = SalaryCalculation.Finalize(month, [], month.LastDay.AddDays(1), DateTimeOffset.UnixEpoch);

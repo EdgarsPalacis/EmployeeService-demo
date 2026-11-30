@@ -4,9 +4,6 @@ using EmployeeService.Domain.TimeEntries;
 
 namespace EmployeeService.Application.TimeEntries;
 
-/// <summary>
-/// Runs the time entry operations: loads what the operation needs, lets the domain decide, and saves.
-/// </summary>
 public sealed class TimeEntryAppService(
     IEmployeeRepository employeeRepository,
     ITimeEntryRepository timeEntryRepository,
@@ -18,8 +15,7 @@ public sealed class TimeEntryAppService(
     {
         var timeEntries = await timeEntryRepository.ListByEmployeeAsync(employeeId, cancellationToken);
 
-        // Entries can only exist for an existing employee, so the employee is checked only when the list is empty:
-        // an unknown employee is "not found", an employee who has reported nothing is an empty list.
+        // Entries exist only for existing employees, so existence is checked only for an empty list.
         if (timeEntries.Count == 0 && !await employeeRepository.ExistsAsync(employeeId, cancellationToken))
             throw new EntityNotFoundException(nameof(Employee), employeeId);
 
@@ -30,8 +26,7 @@ public sealed class TimeEntryAppService(
     {
         var timeEntry = await timeEntryRepository.GetByIdAsync(timeEntryId, cancellationToken);
 
-        // An entry of another employee is reported as not found:
-        // the URL names an entry that does not exist under this employee.
+        // An entry of another employee is reported as not found.
         if (timeEntry is null || timeEntry.EmployeeId != employeeId)
             throw new EntityNotFoundException(nameof(TimeEntry), timeEntryId);
 

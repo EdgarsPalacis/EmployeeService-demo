@@ -24,10 +24,6 @@ internal static class EmployeeMapper
         };
     }
 
-    /// <summary>
-    /// What a client can do with this employee right now. A link is present only while its operation
-    /// can succeed, and each condition asks the same domain question the operation itself asks.
-    /// </summary>
     private static Dictionary<string, Link> LinksOf(Employee employee, DateOnly today, LinkFactory linkFactory)
     {
         var id = new { employeeId = employee.Id };
@@ -60,9 +56,6 @@ internal static class EmployeeMapper
         return links;
     }
 
-    /// <summary>
-    /// A page of employees, with links to this page and, when they exist, to the next and the previous one.
-    /// </summary>
     internal static PagedResource<EmployeeResource> ToPagedResource(PagedList<Employee> employees, DateOnly today, LinkFactory linkFactory)
     {
         Link PageLink(int page) => linkFactory.To(RouteNames.ListEmployees, new { page, pageSize = employees.PageSize });
@@ -101,7 +94,6 @@ internal static class EmployeeMapper
             Email: updateRequest.Email);
     }
 
-    /// <summary>All employment periods of the employee, newest first.</summary>
     internal static CollectionResource<EmploymentPeriodResource> ToEmploymentPeriodCollection(Employee employee)
     {
         var periods = employee.EmploymentPeriods

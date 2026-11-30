@@ -3,10 +3,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EmployeeService.Api.ErrorHandling;
 
-/// <summary>
-/// The error codes the API itself produces, and the rules every Problem Details response follows.
-/// Codes of business rule refusals come from the domain exceptions.
-/// </summary>
 internal static class ProblemCodes
 {
     public const string Validation = "validation";
@@ -22,10 +18,6 @@ internal static class ProblemCodes
 
     public static void SetCode(ProblemDetails problem, string code) => problem.Extensions[CodeKey] = code;
 
-    /// <summary>
-    /// Runs for every Problem Details response, whoever created it: the exception handler,
-    /// model validation, or the framework. It guarantees a code, a matching type and the request path.
-    /// </summary>
     public static void ApplyConventions(ProblemDetailsContext context) =>
         ApplyConventions(context.HttpContext, context.ProblemDetails);
 
@@ -45,12 +37,10 @@ internal static class ProblemCodes
             problem.Extensions[CodeKey] = code;
         }
 
-        // The type is an identifier only. It does not resolve to a page.
         problem.Type = TypePrefix + code;
         problem.Instance ??= httpContext.Request.Path;
 
-        // The id of this request, for finding it in logs and traces. The framework adds it to the problems
-        // it builds itself; adding it here gives it to the ones built by the exception handler as well.
+        // The framework adds the trace id only to the problems it builds itself.
         problem.Extensions.TryAdd(TraceIdKey, Activity.Current?.Id ?? httpContext.TraceIdentifier);
     }
 }

@@ -1,8 +1,5 @@
 ﻿namespace EmployeeService.Application.Common;
 
-/// <summary>
-/// One page of a longer list, together with what is needed to ask for the other pages.
-/// </summary>
 public sealed record PagedList<T>(IReadOnlyList<T> Items, int Page, int PageSize, int TotalCount)
 {
     public const int DefaultPageSize = 20;

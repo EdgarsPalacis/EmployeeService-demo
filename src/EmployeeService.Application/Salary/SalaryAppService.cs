@@ -27,8 +27,7 @@ public sealed class SalaryAppService(
 
         var calculations = await salaryCalculationRepository.ListByEmployeeIdAsync(employeeId.Value, cancellationToken);
 
-        // A line can only exist for an existing employee, so the employee is checked only when the list is empty:
-        // an unknown employee is "not found", an employee who was never paid is an empty list.
+        // Lines exist only for existing employees, so existence is checked only for an empty list.
         if (calculations.Count == 0 && !await employeeRepository.ExistsAsync(employeeId.Value, cancellationToken))
             throw new EntityNotFoundException(nameof(Employee), employeeId.Value);
 

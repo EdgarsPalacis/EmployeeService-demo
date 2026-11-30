@@ -15,11 +15,9 @@ internal sealed class SalaryCalculationConfiguration : IEntityTypeConfiguration<
     {
         builder.ToTable("SalaryCalculations");
 
-        // Ids are created in the domain, never by the database.
         builder.HasKey(calculation => calculation.Id);
         builder.Property(calculation => calculation.Id).ValueGeneratedNever();
 
-        // The month is stored as text in the form 2026-05, which sorts in calendar order.
         builder.Property(calculation => calculation.YearMonth)
             .HasConversion(yearMonth => yearMonth.ToString(), value => ParseYearMonth(value))
             .HasColumnName("Month")
@@ -34,28 +32,21 @@ internal sealed class SalaryCalculationConfiguration : IEntityTypeConfiguration<
         builder.Property(calculation => calculation.FinalizedAt).IsRequired();
         builder.Property(calculation => calculation.RevokedAt);
 
-        // The total is derived from the lines, never stored.
         builder.Ignore(calculation => calculation.Total);
 
-        // A month can have many revoked calculations but only one finalized one.
-        // The application checks this first; the index holds when two requests arrive together.
+        // One finalized calculation per month; revoked ones do not count.
         builder.HasIndex(calculation => calculation.YearMonth)
             .IsUnique()
             .HasFilter("\"Status\" = 'Finalized'");
 
-        // The lines are values owned by the calculation: their own table,
-        // always loaded and saved with it, and never changed after it is created.
         builder.OwnsMany(calculation => calculation.Lines, lines =>
         {
             lines.ToTable("SalaryCalculationLines");
             lines.WithOwner().HasForeignKey(CalculationIdColumn);
 
-            // A line has no identity in the domain; the table needs a key, so the database numbers the rows.
             lines.Property<int>(LineIdColumn).ValueGeneratedOnAdd();
             lines.HasKey(LineIdColumn);
 
-            // A line always belongs to a real employee, and an employee who has been paid cannot be deleted.
-            // There is no navigation: the calculation knows the employee by id only.
             lines.Property(line => line.EmployeeId).IsRequired();
             lines.HasOne<Employee>()
                 .WithMany()

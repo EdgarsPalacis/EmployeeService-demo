@@ -2,7 +2,6 @@
 
 namespace EmployeeService.Api.Salary;
 
-// What one employee would be paid for one month, as things stand now. Nothing is stored.
 public sealed record SalaryPreviewResource(
     Guid EmployeeId,
     int Year,

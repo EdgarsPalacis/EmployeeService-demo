@@ -494,13 +494,10 @@ public sealed class TimeEntriesApiTests : ApiTestBase
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
-    // Helpers. "Send" methods return the raw response, for the test's own assertions.
-    // The others are for arranging a test: they check that the call succeeded.
+    // Helpers
 
     private static TimeOnly At(int hour, int minute = 0) => new(hour, minute);
 
-    // Two resources with the same links still hold two separate link objects,
-    // so the data is compared without them. The links have their own tests.
     private static TimeEntryResource WithoutLinks(TimeEntryResource entry) => entry with { Links = null };
 
     private static void AssertLink(IReadOnlyDictionary<string, Link> links, string name, string method, string path)

@@ -23,12 +23,10 @@ public sealed class EmploymentPeriod
 
     public IReadOnlyCollection<EffectiveRate> HourlyRates => _rates;
 
-    /// <summary>A period is open while it has no end date, even if it has not started yet.</summary>
     public bool IsOpen => EndDate is null;
 
     public bool Covers(DateOnly date) => date >= StartDate && (EndDate is null || date <= EndDate);
 
-    /// <summary>The rate in force on the given date, or null if the date is before the period starts.</summary>
     public HourlyRate? RateOn(DateOnly date) 
         => _rates.Where(r => r.EffectiveFrom <= date).MaxBy(r => r.EffectiveFrom)?.Rate;
 

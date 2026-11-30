@@ -6,10 +6,6 @@ using EmployeeService.Api.Tests.Support;
 
 namespace EmployeeService.Api.Tests.ErrorHandling;
 
-/// <summary>
-/// Every error response carries the id of its request, whoever built the response:
-/// the framework's validation, or the service's own exception handler.
-/// </summary>
 public sealed class ErrorResponsesApiTests : ApiTestBase
 {
     private const string EmployeesUrl = "api/v1/employees";

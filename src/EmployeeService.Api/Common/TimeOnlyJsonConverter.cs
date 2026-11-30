@@ -4,11 +4,6 @@ using System.Text.Json.Serialization;
 
 namespace EmployeeService.Api.Common;
 
-/// <summary>
-/// Reads and writes times of day as hours and minutes, for example "09:30".
-/// Time entries are whole minutes, so seconds would only be noise in the JSON.
-/// A time with seconds, such as "09:30:00", is still accepted when read.
-/// </summary>
 internal sealed class TimeOnlyJsonConverter : JsonConverter<TimeOnly>
 {
     private const string WriteFormat = "HH:mm";

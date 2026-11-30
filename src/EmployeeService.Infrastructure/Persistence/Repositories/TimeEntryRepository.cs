@@ -3,10 +3,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EmployeeService.Infrastructure.Persistence.Repositories;
 
-/// <summary>
-/// Loads and saves time entries. It shares the request's AppDbContext with the other repositories,
-/// so one SaveChangesAsync call saves everything changed during the request in a single transaction.
-/// </summary>
 internal sealed class TimeEntryRepository(AppDbContext dbContext) : ITimeEntryRepository
 {
     public Task<TimeEntry?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>

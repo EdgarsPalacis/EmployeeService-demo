@@ -23,8 +23,6 @@ dotnet run --project src/EmployeeService.Api --launch-profile https
 
 The service uses the ASP.NET Core development certificate for HTTPS. If the browser warns about the certificate, either trust it once with `dotnet dev-certs https --trust`, or use the plain HTTP address `http://localhost:5074`, which the same command also starts.
 
-The file `src/EmployeeService.Api/EmployeeService.Api.http` holds ready-made requests for the walk-through below; Rider, Visual Studio and VS Code can run them directly.
-
 The database file is `src/EmployeeService.Api/employee-service.db`. To start with an empty database, stop the service and delete it together with the two files next to it that end in `-shm` and `-wal`.
 
 ### Running the tests

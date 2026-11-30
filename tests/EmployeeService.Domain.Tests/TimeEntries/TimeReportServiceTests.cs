@@ -317,7 +317,7 @@ public class TimeReportServiceTests
         Assert.Single(_repository.Entries);
     }
 
-    // Month lock. May 2026 is finalized in these tests; today is 15 June.
+    // Month lock
 
     private static readonly YearMonth May = new(2026, 5);
     private static readonly DateOnly May4 = new(2026, 5, 4);

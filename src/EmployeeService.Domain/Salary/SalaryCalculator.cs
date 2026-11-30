@@ -5,7 +5,6 @@ namespace EmployeeService.Domain.Salary;
 
 public static class SalaryCalculator
 {
-    /// <summary>The sum of the line amounts. Each line is already rounded, so the total is not rounded again.</summary>
     public static Money Total(IEnumerable<SalaryCalculationLine> lines) =>
         lines.Aggregate(Money.Zero, (sum, line) => sum + line.Amount);
 
@@ -14,7 +13,7 @@ public static class SalaryCalculator
         return timeEntries
             .Select(entry =>
             {
-                // Every entry lies inside exactly one employment period; the time reporting rules guarantee it.
+                // Every entry lies inside exactly one employment period.
                 var period = employee.EmploymentPeriods.Single(p => p.Covers(entry.WorkDate));
                 return (Entry: entry, PeriodId: period.Id, Rate: period.RateOn(entry.WorkDate)!);
             })

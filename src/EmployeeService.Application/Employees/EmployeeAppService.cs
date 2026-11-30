@@ -4,10 +4,6 @@ using EmployeeService.Domain.Employees.Exceptions;
 
 namespace EmployeeService.Application.Employees;
 
-/// <summary>
-/// Runs the employee operations: loads the aggregate, lets the domain do the work, and saves.
-/// It holds no business rules of its own, apart from the checks that need the repository.
-/// </summary>
 public sealed class EmployeeAppService(IEmployeeRepository employeeRepository, EmploymentService employmentService)
 {
     public async Task<Employee> JoinEmployeeAsync(JoinEmployeeCommand command, CancellationToken cancellationToken)
@@ -25,7 +21,6 @@ public sealed class EmployeeAppService(IEmployeeRepository employeeRepository, E
         return employee;
     }
 
-    /// <summary>Page numbers start at 1. The API layer validates the page and the page size.</summary>
     public async Task<PagedList<Employee>> ListEmployeesAsync(int page, int pageSize, CancellationToken cancellationToken)
     {
         var employees = await employeeRepository.ListPageAsync((page - 1) * pageSize, pageSize, cancellationToken);
@@ -40,7 +35,7 @@ public sealed class EmployeeAppService(IEmployeeRepository employeeRepository, E
     {
         var employee = await LoadEmployeeAsync(employeeId, cancellationToken);
 
-        // The update is a PUT and sends the email every time, so the employee's own email is not a duplicate.
+        // A PUT sends the email every time, so the employee's own email is not a duplicate.
         await EnsureEmailIsNotTakenAsync(command.Email, exceptEmployeeId: employee.Id, cancellationToken);
 
         employee.UpdateDetails(command.FirstName, command.LastName, command.Email);
@@ -54,7 +49,6 @@ public sealed class EmployeeAppService(IEmployeeRepository employeeRepository, E
     {
         var employee = await LoadEmployeeAsync(employeeId, cancellationToken);
 
-        // The domain service checks the rule that needs the employee's time entries.
         await employmentService.EnsureLeaveIsAllowedAsync(employee, endDate, cancellationToken);
         employee.Leave(endDate);
 
@@ -89,7 +83,6 @@ public sealed class EmployeeAppService(IEmployeeRepository employeeRepository, E
     {
         var employee = await LoadEmployeeAsync(employeeId, cancellationToken);
 
-        // The domain service checks the rule that needs the salary calculations.
         await employmentService.EnsureRateChangeIsAllowedAsync(effectiveFrom, cancellationToken);
         employee.ChangeRate(effectiveFrom, hourlyRate);
 

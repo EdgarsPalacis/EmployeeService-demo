@@ -6,11 +6,6 @@ using EmployeeService.Domain.TimeEntries.Exceptions;
 
 namespace EmployeeService.Domain.TimeEntries;
 
-/// <summary>
-/// The rules of time reporting that one time entry cannot check alone,
-/// because they need the employee, the employee's other entries of the day, or the salary calculations.
-/// The service changes entries and the repository, but never saves: the caller owns the transaction.
-/// </summary>
 public sealed class TimeReportService(ITimeEntryRepository timeEntryRepository, ISalaryCalculationRepository salaryCalculationRepository)
 {
     public async Task<TimeEntry> ReportTimeAsync(
@@ -35,10 +30,6 @@ public sealed class TimeReportService(ITimeEntryRepository timeEntryRepository, 
         return newTimeEntry;
     }
 
-    /// <summary>
-    /// Corrects the day and the times of an entry. The corrected entry must pass the same rules
-    /// as a new one, checked against the employee's other entries of the day, not against itself.
-    /// </summary>
     public async Task UpdateTimeAsync(
         Employee employee,
         TimeEntry timeEntry,
@@ -53,7 +44,7 @@ public sealed class TimeReportService(ITimeEntryRepository timeEntryRepository, 
 
         if (workDate > today) throw new TimeEntryInFutureException(workDate);
 
-        // A correction changes the month the entry is in now, and the month it moves to.
+        // Both the month the entry is in and the month it moves to must be open.
         await EnsureMonthIsNotFinalizedAsync(timeEntry.WorkDate, cancellationToken);
         await EnsureMonthIsNotFinalizedAsync(workDate, cancellationToken);
 
@@ -69,9 +60,6 @@ public sealed class TimeReportService(ITimeEntryRepository timeEntryRepository, 
         timeEntry.Update(workDate, newTimeRange);
     }
 
-    /// <summary>
-    /// Removes an entry, unless the salary of its month is finalized.
-    /// </summary>
     public async Task DeleteTimeAsync(TimeEntry timeEntry, CancellationToken cancellationToken)
     {
         await EnsureMonthIsNotFinalizedAsync(timeEntry.WorkDate, cancellationToken);
@@ -79,10 +67,6 @@ public sealed class TimeReportService(ITimeEntryRepository timeEntryRepository, 
         timeEntryRepository.Remove(timeEntry);
     }
 
-    /// <summary>
-    /// The month lock: once the salary of a month is finalized, the time entries it was calculated from
-    /// cannot change. Revoking the salary calculation opens the month again.
-    /// </summary>
     private async Task EnsureMonthIsNotFinalizedAsync(DateOnly workDate, CancellationToken cancellationToken)
     {
         var month = YearMonth.Of(workDate);

@@ -7,11 +7,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EmployeeService.Api.ErrorHandling;
 
-/// <summary>
-/// The one place where exceptions become HTTP responses.
-/// A business rule refusal is 409, a missing entity is 404, malformed input is 400.
-/// Anything else is left to the framework, which answers 500 without internal detail.
-/// </summary>
 internal sealed class ApiExceptionHandler(LinkGenerator linkGenerator) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
@@ -20,8 +15,6 @@ internal sealed class ApiExceptionHandler(LinkGenerator linkGenerator) : IExcept
         {
             DomainException domainException => FromDomainException(httpContext, domainException),
             EntityNotFoundException => Create(StatusCodes.Status404NotFound, ProblemCodes.NotFound, exception.Message),
-            // Value objects reject malformed input with ArgumentException.
-            // Request validation should catch it first; this is the second line of defence.
             ArgumentException => Create(StatusCodes.Status400BadRequest, ProblemCodes.Validation, exception.Message),
             _ => null
         };
@@ -30,9 +23,7 @@ internal sealed class ApiExceptionHandler(LinkGenerator linkGenerator) : IExcept
 
         ProblemCodes.ApplyConventions(httpContext, problem);
 
-        // The response is written here directly, not through IProblemDetailsService.
-        // For controller endpoints that service rebuilds the problem from its standard fields,
-        // which lost the code and the links this handler had added.
+        // Written directly: IProblemDetailsService drops the code and links extensions.
         httpContext.Response.StatusCode = problem.Status ?? StatusCodes.Status500InternalServerError;
         await httpContext.Response.WriteAsJsonAsync(problem, options: null, contentType: ProblemCodes.ContentType, cancellationToken);
 
@@ -43,7 +34,6 @@ internal sealed class ApiExceptionHandler(LinkGenerator linkGenerator) : IExcept
     {
         var problem = Create(StatusCodes.Status409Conflict, exception.Code, exception.Message);
 
-        // The design asks this refusal to point to the existing employee, so a client can re-join them.
         if (exception is PersonalCodeAlreadyRegisteredException duplicate)
         {
             var href = linkGenerator.GetUriByName(httpContext, RouteNames.GetEmployee, new { employeeId = duplicate.ExistingEmployeeId });
@@ -72,7 +62,6 @@ internal sealed class ApiExceptionHandler(LinkGenerator linkGenerator) : IExcept
         return problem;
     }
 
-    /// <summary>Turns a code such as "time-entry-overlap" into the title "Time entry overlap".</summary>
     private static string TitleFrom(string code) =>
         char.ToUpperInvariant(code[0]) + code[1..].Replace('-', ' ');
 }

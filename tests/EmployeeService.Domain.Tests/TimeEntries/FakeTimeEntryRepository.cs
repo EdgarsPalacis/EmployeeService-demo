@@ -2,10 +2,6 @@
 
 namespace EmployeeService.Domain.Tests.TimeEntries;
 
-/// <summary>
-/// A time entry repository that keeps the entries in a list, so the domain service
-/// can be tested without a database. An added entry is visible to later queries at once.
-/// </summary>
 internal sealed class FakeTimeEntryRepository : ITimeEntryRepository
 {
     private readonly List<TimeEntry> _entries = [];

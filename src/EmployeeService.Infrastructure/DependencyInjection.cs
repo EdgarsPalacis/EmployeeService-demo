@@ -8,9 +8,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace EmployeeService.Infrastructure;
 
-/// <summary>
-/// The single entry point through which the Api project wires up this layer.
-/// </summary>
 public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString)
@@ -23,10 +20,6 @@ public static class DependencyInjection
         return services;
     }
 
-    /// <summary>
-    /// Creates the database if needed and applies pending migrations,
-    /// so the solution runs without any manual database step.
-    /// </summary>
     public static async Task MigrateDatabaseAsync(this IServiceProvider services)
     {
         await using var scope = services.CreateAsyncScope();

@@ -2,10 +2,6 @@
 
 namespace EmployeeService.Domain.TimeEntries;
 
-/// <summary>
-/// A stretch of time within one day, in whole minutes, with the end later than the start.
-/// A range cannot cross midnight; a night shift is two ranges on two days.
-/// </summary>
 public sealed record TimeRange
 {
     public TimeRange(TimeOnly from, TimeOnly to)

@@ -479,8 +479,7 @@ public sealed class SalaryCalculationsApiTests : ApiTestBase
         Assert.DoesNotContain("revokeSalaryCalculation", revoked.Links.Keys);
     }
 
-    // Helpers. "Send" methods return the raw response, for the test's own assertions.
-    // The others are for arranging a test: they check that the call succeeded.
+    // Helpers
 
     private static DateOnly May(int day) => new(2026, 5, day);
 

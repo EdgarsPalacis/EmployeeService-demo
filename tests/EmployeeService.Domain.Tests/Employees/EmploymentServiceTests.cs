@@ -27,7 +27,6 @@ public class EmploymentServiceTests
 
     private void AnnaReportedTimeOn(DateOnly workDate) => _timeEntries.Add(_anna.ReportTime(workDate, Nine, Noon));
 
-    // The same two steps the application service takes: the check, then the change.
     private async Task Leave(DateOnly endDate)
     {
         await _service.EnsureLeaveIsAllowedAsync(_anna, endDate, CancellationToken.None);

@@ -3,9 +3,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EmployeeService.Infrastructure.Persistence.Repositories;
 
-/// <summary>
-/// Loads and saves the SalaryCalculation aggregate as a whole: a calculation always comes with its lines.
-/// </summary>
 internal sealed class SalaryCalculationRepository(AppDbContext dbContext) : ISalaryCalculationRepository
 {
     public Task<SalaryCalculation?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
