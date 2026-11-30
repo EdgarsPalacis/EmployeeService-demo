@@ -130,6 +130,7 @@ The salary preview and the monthly calculation use the same `SalaryCalculator`, 
 | Durations stored as whole minutes | Integers avoid rounding drift, and SQLite cannot sum decimals. |
 | Salary calculation as a stored, immutable document | Something must record that a month was paid, so that later time entries can be refused. Lines copy the rate and minutes, so the document stays correct whatever changes later. |
 | Revoke marks the document, it does not delete it | History is preserved, in the spirit of the brief. |
+| No period id in the leave, undo-leave and rate-change paths | An employee has at most one open period, so the id would carry no information. The period list still exposes every period with its id. |
 | Web API controllers | Explicit grouping per resource. |
 | EF Core with SQLite | A real relational database with unique indexes and transactions, and nothing to install. The EF Core InMemory provider enforces neither, so it was not used, also not in tests. |
 | Code-first OpenAPI | Idiomatic in .NET. The definition is generated from the code and a copy is committed. |
@@ -158,7 +159,7 @@ Responses carry HAL-style links in a `_links` object. Each link has an `href` an
   "firstName": "Anna",
   "_links": {
     "self": { "href": "https://localhost:7204/api/v1/employees/42", "method": "GET" },
-    "leaveEmployee": { "href": "https://localhost:7204/api/v1/employees/42/employment-periods/7/end", "method": "POST" }
+    "leaveEmployee": { "href": "https://localhost:7204/api/v1/employees/42/termination", "method": "POST" }
   }
 }
 ```
@@ -209,8 +210,8 @@ Every error is an [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9
 | `employee-not-employed` | Leave with no open period, or time reported outside any period |
 | `employment-period-overlap` | A new period would overlap an existing one |
 | `invalid-employment-end-date` | End date before the start date or before the last time entry |
-| `leave-cannot-be-undone` | The period is not the employee's latest, or has no end date |
-| `invalid-rate-effective-date` | Rate date outside the period, in a finalised month, or already used |
+| `leave-cannot-be-undone` | The employee's latest period has no end date, so there is no leave to undo |
+| `invalid-rate-effective-date` | Rate date not after the latest rate, or in a finalised month, or the period has an end date |
 | `invalid-time-range` | To-time is not later than from-time |
 | `time-entry-in-future` | Entry date is later than today |
 | `time-entry-overlap` | Entry overlaps another entry that day |
