@@ -109,7 +109,7 @@ flowchart TD
 | `EmployeeService.Domain` | Aggregates, value objects, domain services, repository interfaces, domain exceptions. References no other project and no framework package. |
 | `EmployeeService.Application` | One application service per aggregate, with one method per operation: load, let the domain decide, save. |
 | `EmployeeService.Infrastructure` | EF Core context and mappings, repository implementations, migrations. |
-| `EmployeeService.Api` | Controllers, request and resource records, mappers, error handling, OpenAPI. |
+| `EmployeeService.Api` | Controllers, request and resource records, mappers, links, error handling, OpenAPI. |
 
 The Api project references Infrastructure only to register it at startup. Controllers never use it directly.
 
@@ -187,6 +187,40 @@ Lists are returned inside an object, `{ "items": [ ... ] }`, so that paging data
 
 `listEmployees` is paged: `?page=1&pageSize=20`, with page numbers from 1 and a page size of at most 100. The response holds `items`, `page`, `pageSize`, `totalCount` and `totalPages`, and a `_links` object with `self` and, when they exist, `next` and `previous`. Each link has an `href` and a `method`, so a client can walk the list without building URLs. The other lists are short by nature (one employee's periods, entries or calculations) and return everything.
 
+### Links
+
+Employees, time entries and salary calculations carry a `_links` object. Each link is named after an operation and has an `href` and the HTTP `method` to use, so a client can move through the API without building URLs.
+
+```json
+{
+  "id": "0193...",
+  "firstName": "Anna",
+  "isCurrentlyEmployed": true,
+  "_links": {
+    "self": { "href": "https://localhost:7204/api/v1/employees/0193...", "method": "GET" },
+    "leaveEmployee": { "href": "https://localhost:7204/api/v1/employees/0193.../termination", "method": "POST" },
+    "reportTime": { "href": "https://localhost:7204/api/v1/employees/0193.../time-entries", "method": "POST" }
+  }
+}
+```
+
+A link is present only while its operation can succeed, so the response tells the client what it can do next:
+
+| Resource | Link | Present when |
+| --- | --- | --- |
+| Employee | `self`, `updateEmployee`, `listEmploymentPeriods`, `listTimeEntries`, `previewSalary`, `listEmployeeSalaryCalculations` | Always |
+| Employee | `leaveEmployee`, `changeRate` | The employee has an open employment period |
+| Employee | `undoLeave`, `rejoinEmployee` | The employee has no open employment period |
+| Employee | `reportTime` | The employee is employed today |
+| Time entry | `self`, `updateTimeEntry`, `deleteTimeEntry` | Always |
+| Salary calculation | `self` | Always |
+| Salary calculation | `revokeSalaryCalculation` | The calculation is finalized |
+| Page of employees | `self`, `next`, `previous` | The page exists |
+
+- **The link name is the OpenAPI `operationId`,** so a client finds the request body of a link by looking up that operation.
+- **Links are generated from the controller routes.** The address comes from the route template and the method from the action, so neither is written twice.
+- **Each condition asks the domain the same question the operation asks,** so a link and a refusal cannot disagree.
+
 ### Versioning
 
 The version is in the URL. A breaking change would get `/api/v2`; additive changes would not.
@@ -246,10 +280,10 @@ Every error is an [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9
 
 ## What I would do next
 
-<!-- TODO: keep only what I would really do, in my own words. Remove the links item if links get implemented. -->
+<!-- TODO: keep only what I would really do, in my own words. -->
 
 - **Filtering and sorting on the employee list,** and paging on the time entry list, which grows over the years.
-- **Links in every response.** The paged employee list and the refusal of a duplicate personal code already carry `_links`. The next step is state-dependent links on every resource, for example `leaveEmployee` only while the employee has an open period, named after the OpenAPI operations.
+- **Finer link conditions.** The update and delete links of a time entry are always present; they could disappear while the entry's month is finalized, at the cost of one more query.
 - **A date range for the salary preview,** next to the calendar month.
 - **Authentication,** and Swagger UI restricted outside development.
 - **A record of who changed time entries and when.**

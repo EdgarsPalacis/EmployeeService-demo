@@ -7,7 +7,7 @@ namespace EmployeeService.Api.Employees;
 
 internal static class EmployeeMapper
 {
-    internal static EmployeeResource ToResource(Employee employee, DateOnly today)
+    internal static EmployeeResource ToResource(Employee employee, DateOnly today, LinkFactory linkFactory)
     {
         var currentPeriod = employee.EmploymentPeriods.SingleOrDefault(period => period.Covers(today));
 
@@ -18,21 +18,61 @@ internal static class EmployeeMapper
             LastName: employee.LastName,
             Email: employee.Email.Value,
             IsCurrentlyEmployed: currentPeriod is not null,
-            CurrentEmployment: currentPeriod is null ? null : ToEmploymentResource(currentPeriod, today));
-
+            CurrentEmployment: currentPeriod is null ? null : ToEmploymentResource(currentPeriod, today))
+        {
+            Links = LinksOf(employee, today, linkFactory)
+        };
     }
 
     /// <summary>
-    /// A page of employees. The link to a page is built by the caller, which knows the routes.
+    /// What a client can do with this employee right now. A link is present only while its operation
+    /// can succeed, and each condition asks the same domain question the operation itself asks.
     /// </summary>
-    internal static PagedResource<EmployeeResource> ToPagedResource(PagedList<Employee> employees, DateOnly today, Func<int, string> pageUrl)
+    private static Dictionary<string, Link> LinksOf(Employee employee, DateOnly today, LinkFactory linkFactory)
     {
-        var links = new Dictionary<string, Link> { ["self"] = new(pageUrl(employees.Page), HttpMethods.Get) };
-        if (employees.HasNext) links["next"] = new Link(pageUrl(employees.Page + 1), HttpMethods.Get);
-        if (employees.HasPrevious) links["previous"] = new Link(pageUrl(employees.Page - 1), HttpMethods.Get);
+        var id = new { employeeId = employee.Id };
+        var links = new Dictionary<string, Link>
+        {
+            ["self"] = linkFactory.To(RouteNames.GetEmployee, id),
+            [RouteNames.UpdateEmployee] = linkFactory.To(RouteNames.UpdateEmployee, id),
+            [RouteNames.ListEmploymentPeriods] = linkFactory.To(RouteNames.ListEmploymentPeriods, id),
+            [RouteNames.ListTimeEntries] = linkFactory.To(RouteNames.ListTimeEntries, id),
+            [RouteNames.PreviewSalary] = linkFactory.To(RouteNames.PreviewSalary, id),
+            [RouteNames.ListEmployeeSalaryCalculations] = linkFactory.To(RouteNames.ListEmployeeSalaryCalculations, id)
+        };
+
+        if (employee.HasOpenPeriod)
+        {
+            links[RouteNames.LeaveEmployee] = linkFactory.To(RouteNames.LeaveEmployee, id);
+            links[RouteNames.ChangeRate] = linkFactory.To(RouteNames.ChangeRate, id);
+        }
+        else
+        {
+            links[RouteNames.UndoLeave] = linkFactory.To(RouteNames.UndoLeave, id);
+            links[RouteNames.RejoinEmployee] = linkFactory.To(RouteNames.RejoinEmployee, id);
+        }
+
+        if (employee.IsEmployedOn(today))
+        {
+            links[RouteNames.ReportTime] = linkFactory.To(RouteNames.ReportTime, id);
+        }
+
+        return links;
+    }
+
+    /// <summary>
+    /// A page of employees, with links to this page and, when they exist, to the next and the previous one.
+    /// </summary>
+    internal static PagedResource<EmployeeResource> ToPagedResource(PagedList<Employee> employees, DateOnly today, LinkFactory linkFactory)
+    {
+        Link PageLink(int page) => linkFactory.To(RouteNames.ListEmployees, new { page, pageSize = employees.PageSize });
+
+        var links = new Dictionary<string, Link> { ["self"] = PageLink(employees.Page) };
+        if (employees.HasNext) links["next"] = PageLink(employees.Page + 1);
+        if (employees.HasPrevious) links["previous"] = PageLink(employees.Page - 1);
 
         return new PagedResource<EmployeeResource>(
-            Items: employees.Items.Select(employee => ToResource(employee, today)).ToList(),
+            Items: employees.Items.Select(employee => ToResource(employee, today, linkFactory)).ToList(),
             Page: employees.Page,
             PageSize: employees.PageSize,
             TotalCount: employees.TotalCount,

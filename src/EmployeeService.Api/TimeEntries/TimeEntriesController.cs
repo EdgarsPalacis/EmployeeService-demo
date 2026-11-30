@@ -7,7 +7,7 @@ namespace EmployeeService.Api.TimeEntries;
 
 [ApiController]
 [Route("api/v1/employees/{employeeId:guid}/time-entries")]
-public sealed class TimeEntriesController(TimeEntryAppService timeEntryAppService) : ControllerBase
+public sealed class TimeEntriesController(TimeEntryAppService timeEntryAppService, LinkFactory linkFactory) : ControllerBase
 {
     [HttpGet(Name = RouteNames.ListTimeEntries)]
     [EndpointSummary("Returns the time entries of the employee.")]
@@ -18,7 +18,7 @@ public sealed class TimeEntriesController(TimeEntryAppService timeEntryAppServic
     {
         var timeEntries = await timeEntryAppService.ListTimeEntriesAsync(employeeId, cancellationToken);
 
-        return Ok(TimeEntryMapper.ToCollection(timeEntries));
+        return Ok(TimeEntryMapper.ToCollection(timeEntries, linkFactory));
     }
 
     [HttpGet("{timeEntryId:guid}", Name = RouteNames.GetTimeEntry)]
@@ -30,7 +30,7 @@ public sealed class TimeEntriesController(TimeEntryAppService timeEntryAppServic
     {
         var timeEntry = await timeEntryAppService.GetTimeEntryAsync(employeeId, timeEntryId, cancellationToken);
 
-        return Ok(TimeEntryMapper.ToResource(timeEntry));
+        return Ok(TimeEntryMapper.ToResource(timeEntry, linkFactory));
     }
 
     [HttpPost(Name = RouteNames.ReportTime)]
@@ -44,7 +44,7 @@ public sealed class TimeEntriesController(TimeEntryAppService timeEntryAppServic
     {
         var timeEntry = await timeEntryAppService.ReportTimeAsync(TimeEntryMapper.ToReportTimeCommand(employeeId, request), cancellationToken);
 
-        return CreatedAtRoute(RouteNames.GetTimeEntry, new { employeeId, timeEntryId = timeEntry.Id }, TimeEntryMapper.ToResource(timeEntry));
+        return CreatedAtRoute(RouteNames.GetTimeEntry, new { employeeId, timeEntryId = timeEntry.Id }, TimeEntryMapper.ToResource(timeEntry, linkFactory));
     }
 
     [HttpPut("{timeEntryId:guid}", Name = RouteNames.UpdateTimeEntry)]
@@ -58,7 +58,7 @@ public sealed class TimeEntriesController(TimeEntryAppService timeEntryAppServic
     {
         var timeEntry = await timeEntryAppService.UpdateTimeEntryAsync(TimeEntryMapper.ToUpdateCommand(employeeId, timeEntryId, request), cancellationToken);
 
-        return Ok(TimeEntryMapper.ToResource(timeEntry));
+        return Ok(TimeEntryMapper.ToResource(timeEntry, linkFactory));
     }
 
     [HttpDelete("{timeEntryId:guid}", Name = RouteNames.DeleteTimeEntry)]

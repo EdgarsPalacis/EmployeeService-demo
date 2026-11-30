@@ -15,7 +15,8 @@ namespace EmployeeService.Api.Employees;
 public sealed class EmployeesController(
     EmployeeAppService employeeAppService,
     SalaryAppService salaryAppService,
-    RequestClock requestClock) : ControllerBase
+    RequestClock requestClock,
+    LinkFactory linkFactory) : ControllerBase
 {
     [HttpGet(Name = RouteNames.ListEmployees)]
     [EndpointSummary("Returns the employees, one page at a time.")]
@@ -29,10 +30,7 @@ public sealed class EmployeesController(
     {
         var employees = await employeeAppService.ListEmployeesAsync(page, pageSize, cancellationToken);
 
-        return Ok(EmployeeMapper.ToPagedResource(
-            employees,
-            requestClock.Today,
-            pageNumber => Url.Link(RouteNames.ListEmployees, new { page = pageNumber, pageSize })!));
+        return Ok(EmployeeMapper.ToPagedResource(employees, requestClock.Today, linkFactory));
     }
 
     [HttpGet("{employeeId:guid}", Name = RouteNames.GetEmployee)]
@@ -44,7 +42,7 @@ public sealed class EmployeesController(
     {
         var employee = await employeeAppService.GetEmployeeAsync(employeeId, cancellationToken);
 
-        return Ok(EmployeeMapper.ToResource(employee, requestClock.Today));
+        return Ok(EmployeeMapper.ToResource(employee, requestClock.Today, linkFactory));
     }
 
     [HttpPost(Name = RouteNames.CreateEmployee)]
@@ -57,7 +55,7 @@ public sealed class EmployeesController(
     {
         var employee = await employeeAppService.JoinEmployeeAsync(EmployeeMapper.ToCreateCommand(request), cancellationToken);
 
-        return CreatedAtRoute(RouteNames.GetEmployee, new { employeeId = employee.Id }, EmployeeMapper.ToResource(employee, requestClock.Today));
+        return CreatedAtRoute(RouteNames.GetEmployee, new { employeeId = employee.Id }, EmployeeMapper.ToResource(employee, requestClock.Today, linkFactory));
     }
 
     [HttpPut("{employeeId:guid}", Name = RouteNames.UpdateEmployee)]
@@ -71,7 +69,7 @@ public sealed class EmployeesController(
     {
         var employee = await employeeAppService.UpdateEmployeeAsync(employeeId, EmployeeMapper.ToUpdateCommand(request), cancellationToken);
 
-        return Ok(EmployeeMapper.ToResource(employee, requestClock.Today));
+        return Ok(EmployeeMapper.ToResource(employee, requestClock.Today, linkFactory));
     }
 
     [HttpPost("{employeeId:guid}/termination", Name = RouteNames.LeaveEmployee)]
@@ -85,7 +83,7 @@ public sealed class EmployeesController(
     {
         var employee = await employeeAppService.LeaveEmployeeAsync(employeeId, request.EndDate, cancellationToken);
 
-        return Ok(EmployeeMapper.ToResource(employee, requestClock.Today));
+        return Ok(EmployeeMapper.ToResource(employee, requestClock.Today, linkFactory));
     }
 
     [HttpDelete("{employeeId:guid}/termination", Name = RouteNames.UndoLeave)]
@@ -98,7 +96,7 @@ public sealed class EmployeesController(
     {
         var employee = await employeeAppService.UndoLeaveAsync(employeeId, cancellationToken);
 
-        return Ok(EmployeeMapper.ToResource(employee, requestClock.Today));
+        return Ok(EmployeeMapper.ToResource(employee, requestClock.Today, linkFactory));
     }
 
     [HttpPost("{employeeId:guid}/employment-periods", Name = RouteNames.RejoinEmployee)]
@@ -112,7 +110,7 @@ public sealed class EmployeesController(
     {
         var employee = await employeeAppService.RejoinEmployeeAsync(employeeId, request.StartDate, request.HourlyRate, cancellationToken);
 
-        return CreatedAtRoute(RouteNames.ListEmploymentPeriods, new { employeeId = employee.Id }, EmployeeMapper.ToResource(employee, requestClock.Today));
+        return CreatedAtRoute(RouteNames.ListEmploymentPeriods, new { employeeId = employee.Id }, EmployeeMapper.ToResource(employee, requestClock.Today, linkFactory));
     }
 
     [HttpPost("{employeeId:guid}/hourly-rate", Name = RouteNames.ChangeRate)]
@@ -126,7 +124,7 @@ public sealed class EmployeesController(
     {
         var employee = await employeeAppService.ChangeRateAsync(employeeId, request.EffectiveFrom, request.HourlyRate, cancellationToken);
 
-        return Ok(EmployeeMapper.ToResource(employee, requestClock.Today));
+        return Ok(EmployeeMapper.ToResource(employee, requestClock.Today, linkFactory));
     }
 
     [HttpGet("{employeeId:guid}/employment-periods", Name = RouteNames.ListEmploymentPeriods)]
@@ -152,7 +150,7 @@ public sealed class EmployeesController(
         var yearMonth = new YearMonth(year, month);
         var lines = await salaryAppService.PreviewSalaryAsync(employeeId, yearMonth, cancellationToken);
 
-        return Ok(SalaryMapper.ToPreviewResource(employeeId, yearMonth, lines));
+        return Ok(SalaryCalculationMapper.ToPreviewResource(employeeId, yearMonth, lines));
     }
 
     [HttpGet("{employeeId:guid}/salary-calculations", Name = RouteNames.ListEmployeeSalaryCalculations)]
@@ -164,6 +162,6 @@ public sealed class EmployeesController(
     {
         var calculations = await salaryAppService.ListSalaryCalculationsAsync(employeeId, cancellationToken);
 
-        return Ok(SalaryMapper.ToEmployeeCollection(employeeId, calculations));
+        return Ok(SalaryCalculationMapper.ToEmployeeCollection(employeeId, calculations));
     }
 }

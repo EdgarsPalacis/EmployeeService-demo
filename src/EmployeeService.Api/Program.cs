@@ -1,4 +1,5 @@
 using System.Reflection;
+using EmployeeService.Api.Common;
 using EmployeeService.Api.ErrorHandling;
 using EmployeeService.Application;
 using EmployeeService.Application.Common;
@@ -26,6 +27,8 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ProblemCodes.ApplyConventions);
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddOpenApi();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<LinkFactory>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString);

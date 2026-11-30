@@ -3,9 +3,9 @@ using EmployeeService.Domain.Salary;
 
 namespace EmployeeService.Api.Salary;
 
-internal static class SalaryMapper
+internal static class SalaryCalculationMapper
 {
-    internal static SalaryCalculationResource ToResource(SalaryCalculation calculation)
+    internal static SalaryCalculationResource ToResource(SalaryCalculation calculation, LinkFactory linkFactory)
     {
         return new SalaryCalculationResource(
             Id: calculation.Id,
@@ -15,12 +15,15 @@ internal static class SalaryMapper
             FinalizedAt: calculation.FinalizedAt,
             RevokedAt: calculation.RevokedAt,
             Total: calculation.Total.Amount,
-            Lines: calculation.Lines.Select(ToLineResource).ToList());
+            Lines: calculation.Lines.Select(ToLineResource).ToList())
+        {
+            Links = LinksOf(calculation, linkFactory)
+        };
     }
 
-    internal static CollectionResource<SalaryCalculationResource> ToCollection(IReadOnlyList<SalaryCalculation> calculations)
+    internal static CollectionResource<SalaryCalculationResource> ToCollection(IReadOnlyList<SalaryCalculation> calculations, LinkFactory linkFactory)
     {
-        return new CollectionResource<SalaryCalculationResource>(calculations.Select(ToResource).ToList());
+        return new CollectionResource<SalaryCalculationResource>(calculations.Select(calculation => ToResource(calculation, linkFactory)).ToList());
     }
 
     /// <summary>
@@ -58,7 +61,7 @@ internal static class SalaryMapper
             Lines: lines.Select(ToLineResource).ToList());
     }
 
-    internal static SalaryCalculationLineResource ToLineResource(SalaryCalculationLine line)
+    private static SalaryCalculationLineResource ToLineResource(SalaryCalculationLine line)
     {
         return new SalaryCalculationLineResource(
             EmployeeId: line.EmployeeId,
@@ -68,5 +71,24 @@ internal static class SalaryMapper
             LastWorkDate: line.LastWorkDate,
             Minutes: line.Minutes,
             Amount: line.Amount.Amount);
+    }
+
+    /// <summary>
+    /// A calculation can be revoked only while it is finalized, so the link is offered only then.
+    /// </summary>
+    private static Dictionary<string, Link> LinksOf(SalaryCalculation calculation, LinkFactory linkFactory)
+    {
+        var id = new { salaryCalculationId = calculation.Id };
+        var links = new Dictionary<string, Link>
+        {
+            ["self"] = linkFactory.To(RouteNames.GetSalaryCalculation, id)
+        };
+
+        if (calculation.Status == SalaryCalculationStatus.Finalized)
+        {
+            links[RouteNames.RevokeSalaryCalculation] = linkFactory.To(RouteNames.RevokeSalaryCalculation, id);
+        }
+
+        return links;
     }
 }

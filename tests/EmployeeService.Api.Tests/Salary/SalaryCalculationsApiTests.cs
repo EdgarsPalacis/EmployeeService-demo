@@ -452,6 +452,33 @@ public sealed class SalaryCalculationsApiTests : ApiTestBase
         Assert.Equal(17m, employee.CurrentEmployment!.HourlyRate);
     }
 
+    // Links
+
+    [Fact]
+    public async Task FinalizedCalculationLinksToItselfAndToItsRevocation()
+    {
+        var calculation = await Calculate(2026, 5);
+
+        Assert.NotNull(calculation.Links);
+        Assert.Equal("GET", calculation.Links["self"].Method);
+        Assert.Equal($"/{SalaryCalculationsUrl}/{calculation.Id}", new Uri(calculation.Links["self"].Href).AbsolutePath);
+        Assert.Equal("POST", calculation.Links["revokeSalaryCalculation"].Method);
+        Assert.Equal($"/{SalaryCalculationsUrl}/{calculation.Id}/revocation", new Uri(calculation.Links["revokeSalaryCalculation"].Href).AbsolutePath);
+    }
+
+    [Fact]
+    public async Task RevokedCalculationNoLongerOffersRevocation()
+    {
+        var calculation = await Calculate(2026, 5);
+
+        var response = await Client.PostAsync(calculation.Links!["revokeSalaryCalculation"].Href, content: null);
+
+        var revoked = await Read<SalaryCalculationResource>(response);
+        Assert.NotNull(revoked.Links);
+        Assert.Contains("self", revoked.Links.Keys);
+        Assert.DoesNotContain("revokeSalaryCalculation", revoked.Links.Keys);
+    }
+
     // Helpers. "Send" methods return the raw response, for the test's own assertions.
     // The others are for arranging a test: they check that the call succeeded.
 

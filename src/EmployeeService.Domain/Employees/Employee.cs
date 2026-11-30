@@ -24,6 +24,9 @@ public sealed class Employee
     /// <summary>The period without an end date, if there is one. There is never more than one.</summary>
     private EmploymentPeriod? OpenPeriod => _employmentPeriods.SingleOrDefault(period => period.IsOpen);
 
+    /// <summary>True while the employee has a period without an end date: the employee can leave or get a new rate, but not re-join.</summary>
+    public bool HasOpenPeriod => OpenPeriod is not null;
+
     public bool IsEmployedOn(DateOnly workDate) => _employmentPeriods.Any(period => period.Covers(workDate));
 
     /// <summary>

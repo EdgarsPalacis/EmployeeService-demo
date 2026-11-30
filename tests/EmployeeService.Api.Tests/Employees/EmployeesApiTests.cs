@@ -48,7 +48,7 @@ public sealed class EmployeesApiTests : ApiTestBase
         Assert.Equal(EmployeeUrl(created.Id), response.Headers.Location.AbsolutePath);
 
         var fetched = await Read<EmployeeResource>(await Client.GetAsync(response.Headers.Location));
-        Assert.Equal(created, fetched);
+        Assert.Equal(WithoutLinks(created), WithoutLinks(fetched));
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public sealed class EmployeesApiTests : ApiTestBase
         Assert.Equal("Annija", updated.FirstName);
         Assert.Equal("Kalna", updated.LastName);
         Assert.Equal("annija@inbox.lv", updated.Email);
-        Assert.Equal(updated, await GetEmployee(anna.Id));
+        Assert.Equal(WithoutLinks(updated), WithoutLinks(await GetEmployee(anna.Id)));
     }
 
     [Fact]
@@ -431,6 +431,10 @@ public sealed class EmployeesApiTests : ApiTestBase
 
     // Helpers. The "Send" methods return the raw response, for the test's own assertions.
     // The others are for arranging a test: they check that the call succeeded.
+
+    // Two resources with the same links still hold two separate link objects,
+    // so the data is compared without them. The links have their own tests.
+    private static EmployeeResource WithoutLinks(EmployeeResource employee) => employee with { Links = null };
 
     private static CreateEmployeeRequest AnnaRequest() => new(
         PersonalCode: "010190-12345",

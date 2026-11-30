@@ -7,8 +7,7 @@ namespace EmployeeService.Api.Salary;
 
 [ApiController]
 [Route("api/v1/salary-calculations")]
-public sealed class SalaryCalculationsController(SalaryAppService salaryAppService) : ControllerBase
-{
+public sealed class SalaryCalculationsController(SalaryAppService salaryAppService, LinkFactory linkFactory) : ControllerBase{
     [HttpGet("{salaryCalculationId:guid}", Name = RouteNames.GetSalaryCalculation)]
     [EndpointSummary("Returns one salary calculation.")]
     [EndpointDescription("Returns the calculation of one month with its status, all its lines and the total. A line covers one employee, one employment period and one hourly rate. Revoked calculations stay readable.")]
@@ -18,7 +17,7 @@ public sealed class SalaryCalculationsController(SalaryAppService salaryAppServi
     {
         var calculation = await salaryAppService.GetSalaryCalculationAsync(salaryCalculationId, cancellationToken);
 
-        return Ok(SalaryMapper.ToResource(calculation));
+        return Ok(SalaryCalculationMapper.ToResource(calculation, linkFactory));
     }
 
     [HttpPost(Name = RouteNames.CalculateSalary)]
@@ -31,7 +30,7 @@ public sealed class SalaryCalculationsController(SalaryAppService salaryAppServi
     {
         var calculation = await salaryAppService.CalculateSalaryAsync(request.Year, request.Month, cancellationToken);
 
-        return CreatedAtRoute(RouteNames.GetSalaryCalculation, new { salaryCalculationId = calculation.Id }, SalaryMapper.ToResource(calculation));
+        return CreatedAtRoute(RouteNames.GetSalaryCalculation, new { salaryCalculationId = calculation.Id }, SalaryCalculationMapper.ToResource(calculation, linkFactory));
     }
 
     [HttpGet(Name = RouteNames.ListSalaryCalculations)]
@@ -42,7 +41,7 @@ public sealed class SalaryCalculationsController(SalaryAppService salaryAppServi
     {
         var calculations = await salaryAppService.ListSalaryCalculationsAsync(employeeId: null, cancellationToken);
 
-        return Ok(SalaryMapper.ToCollection(calculations));
+        return Ok(SalaryCalculationMapper.ToCollection(calculations, linkFactory));
     }
 
     [HttpPost("{salaryCalculationId:guid}/revocation", Name = RouteNames.RevokeSalaryCalculation)]
@@ -55,6 +54,6 @@ public sealed class SalaryCalculationsController(SalaryAppService salaryAppServi
     {
         var calculation = await salaryAppService.RevokeSalaryCalculationAsync(salaryCalculationId, cancellationToken);
 
-        return Ok(SalaryMapper.ToResource(calculation));
+        return Ok(SalaryCalculationMapper.ToResource(calculation, linkFactory));
     }
 }

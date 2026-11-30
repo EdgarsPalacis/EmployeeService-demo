@@ -45,7 +45,7 @@ public sealed class TimeEntriesApiTests : ApiTestBase
         Assert.Equal($"/{TimeEntryUrl(anna.Id, createdTimeEntry.Id)}", response.Headers.Location.AbsolutePath);
 
         var fetched = await Read<TimeEntryResource>(await Client.GetAsync(response.Headers.Location));
-        Assert.Equal(createdTimeEntry, fetched);
+        Assert.Equal(WithoutLinks(createdTimeEntry), WithoutLinks(fetched));
     }
 
     [Fact]
@@ -233,7 +233,7 @@ public sealed class TimeEntriesApiTests : ApiTestBase
 
         var entries = await Read<CollectionResource<TimeEntryResource>>(response);
         TimeEntryResource[] expected = [fridayMorning, fridayAfternoon, today];
-        Assert.Equal(expected, entries.Items);
+        Assert.Equal(expected.Select(WithoutLinks), entries.Items.Select(WithoutLinks));
     }
 
     [Fact]
@@ -262,7 +262,7 @@ public sealed class TimeEntriesApiTests : ApiTestBase
         Assert.Equal(270, updated.Minutes);
 
         var fetched = await Read<TimeEntryResource>(await Client.GetAsync(TimeEntryUrl(anna.Id, entry.Id)));
-        Assert.Equal(updated, fetched);
+        Assert.Equal(WithoutLinks(updated), WithoutLinks(fetched));
     }
 
     [Fact]
@@ -428,10 +428,60 @@ public sealed class TimeEntriesApiTests : ApiTestBase
         await ReadProblem(response, HttpStatusCode.Conflict, "employee-not-employed");
     }
 
+    // Links
+
+    [Fact]
+    public async Task TimeEntryHasLinksToItselfAndToItsUpdateAndDelete()
+    {
+        var anna = await CreateAnna();
+
+        var entry = await ReportTime(anna.Id, LastFriday, At(9), At(12));
+
+        Assert.NotNull(entry.Links);
+        AssertLink(entry.Links, "self", "GET", $"/{TimeEntryUrl(anna.Id, entry.Id)}");
+        AssertLink(entry.Links, "updateTimeEntry", "PUT", $"/{TimeEntryUrl(anna.Id, entry.Id)}");
+        AssertLink(entry.Links, "deleteTimeEntry", "DELETE", $"/{TimeEntryUrl(anna.Id, entry.Id)}");
+    }
+
+    [Fact]
+    public async Task TimeEntriesInAListCarryTheirOwnLinks()
+    {
+        var anna = await CreateAnna();
+        var entry = await ReportTime(anna.Id, LastFriday, At(9), At(12));
+
+        var entries = await Read<CollectionResource<TimeEntryResource>>(await Client.GetAsync(TimeEntriesUrl(anna.Id)));
+
+        var listed = Assert.Single(entries.Items);
+        Assert.NotNull(listed.Links);
+        AssertLink(listed.Links, "self", "GET", $"/{TimeEntryUrl(anna.Id, entry.Id)}");
+    }
+
+    [Fact]
+    public async Task DeleteLinkOfATimeEntryCanBeFollowed()
+    {
+        var anna = await CreateAnna();
+        var entry = await ReportTime(anna.Id, LastFriday, At(9), At(12));
+
+        var response = await Client.DeleteAsync(entry.Links!["deleteTimeEntry"].Href);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    }
+
     // Helpers. "Send" methods return the raw response, for the test's own assertions.
     // The others are for arranging a test: they check that the call succeeded.
 
     private static TimeOnly At(int hour, int minute = 0) => new(hour, minute);
+
+    // Two resources with the same links still hold two separate link objects,
+    // so the data is compared without them. The links have their own tests.
+    private static TimeEntryResource WithoutLinks(TimeEntryResource entry) => entry with { Links = null };
+
+    private static void AssertLink(IReadOnlyDictionary<string, Link> links, string name, string method, string path)
+    {
+        Assert.Contains(name, links.Keys);
+        Assert.Equal(method, links[name].Method);
+        Assert.Equal(path, new Uri(links[name].Href).AbsolutePath);
+    }
 
     private static string TimeEntriesUrl(Guid employeeId) => $"api/v1/employees/{employeeId}/time-entries";
 
