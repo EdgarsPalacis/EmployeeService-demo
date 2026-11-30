@@ -25,6 +25,15 @@ public sealed class EmployeeAppService(IEmployeeRepository employeeRepository, E
         return employee;
     }
 
+    /// <summary>Page numbers start at 1. The API layer validates the page and the page size.</summary>
+    public async Task<PagedList<Employee>> ListEmployeesAsync(int page, int pageSize, CancellationToken cancellationToken)
+    {
+        var employees = await employeeRepository.ListPageAsync((page - 1) * pageSize, pageSize, cancellationToken);
+        var totalCount = await employeeRepository.CountAsync(cancellationToken);
+
+        return new PagedList<Employee>(employees, page, pageSize, totalCount);
+    }
+
     public Task<Employee> GetEmployeeAsync(Guid employeeId, CancellationToken cancellationToken) => LoadEmployeeAsync(employeeId, cancellationToken);
 
     public async Task<Employee> UpdateEmployeeAsync(Guid employeeId, UpdateEmployeeCommand command, CancellationToken cancellationToken)

@@ -62,7 +62,7 @@
           "TimeEntries"
         ],
         "summary": "Reports time the employee has worked.",
-        "description": "Creates a time entry for one day, from the from-time to the to-time. Times are whole minutes, written as HH:mm:ss, and the to-time must be later than the from-time; an entry cannot cross midnight. Refused with 409 if the work date is in the future, if the employee is not employed on that date, if the entry overlaps another entry of the same day, or if the day's total would exceed the daily limit.",
+        "description": "Creates a time entry for one day, from the from-time to the to-time. Times are whole minutes, written as HH:mm:ss, and the to-time must be later than the from-time; an entry cannot cross midnight. Refused with 409 if the work date is in the future, if the employee is not employed on that date, if the entry overlaps another entry of the same day, if the day's total would exceed the daily limit, or if the salary of that month is finalized.",
         "operationId": "reportTime",
         "parameters": [
           {
@@ -215,7 +215,7 @@
           "TimeEntries"
         ],
         "summary": "Updates a time entry.",
-        "description": "Replaces the work date, the from-time and the to-time of the entry, so all three are sent on every update. The corrected entry must pass the same rules as a new one, checked against the employee's other entries of that day: refused with 409 if the work date is in the future, if the employee is not employed on that date, if the entry would overlap another entry, or if the day's total would exceed the daily limit.",
+        "description": "Replaces the work date, the from-time and the to-time of the entry, so all three are sent on every update. The corrected entry must pass the same rules as a new one, checked against the employee's other entries of that day: refused with 409 if the work date is in the future, if the employee is not employed on that date, if the entry would overlap another entry, if the day's total would exceed the daily limit, or if the salary of the entry's month or of the new month is finalized.",
         "operationId": "updateTimeEntry",
         "parameters": [
           {
@@ -315,7 +315,7 @@
           "TimeEntries"
         ],
         "summary": "Deletes a time entry.",
-        "description": "Removes the entry for good; the time it covered can be reported again. Answers 404 if the entry does not exist or belongs to another employee.",
+        "description": "Removes the entry for good; the time it covered can be reported again. Answers 404 if the entry does not exist or belongs to another employee. Refused with 409 if the salary of the entry's month is finalized.",
         "operationId": "deleteTimeEntry",
         "parameters": [
           {
@@ -343,6 +343,16 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1092,7 +1102,7 @@
           "Employees"
         ],
         "summary": "Changes the employee's hourly rate from a given date.",
-        "description": "Adds a rate to the open employment period, in force from the effective date. Earlier rates stay in the history, so work before that date keeps its rate. The effective date must be later than the period's latest rate and may be in the future. Refused with 409 if the employee has no open employment period.",
+        "description": "Adds a rate to the open employment period, in force from the effective date. Earlier rates stay in the history, so work before that date keeps its rate. The effective date must be later than the period's latest rate and later than the last month with a finalized salary, and may be in the future. Refused with 409 if the employee has no open employment period.",
         "operationId": "changeRate",
         "parameters": [
           {

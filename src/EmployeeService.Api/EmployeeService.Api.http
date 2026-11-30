@@ -1,6 +1,58 @@
-@EmployeeService.Api_HostAddress = http://localhost:5074
+# Requests for a first walk through the API.
+# Start the service first: dotnet run --project src/EmployeeService.Api --launch-profile https
+# Run the requests from top to bottom, and paste the ids from the responses into the variables below.
 
-GET {{EmployeeService.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+@host = https://localhost:7204/api/v1
+@employeeId = paste-the-id-from-the-create-response
+@salaryCalculationId = paste-the-id-from-the-calculate-response
 
-###
+### Join an employee
+POST {{host}}/employees
+Content-Type: application/json
+
+{
+  "personalCode": "010190-12345",
+  "firstName": "Anna",
+  "lastName": "Ozola",
+  "email": "anna.ozola@example.com",
+  "startDate": "2026-01-01",
+  "hourlyRate": 15.50
+}
+
+### List employees, first page
+GET {{host}}/employees?page=1&pageSize=20
+
+### Report worked time
+POST {{host}}/employees/{{employeeId}}/time-entries
+Content-Type: application/json
+
+{
+  "workDate": "2026-10-05",
+  "fromTime": "09:00:00",
+  "toTime": "17:00:00"
+}
+
+### Preview the salary of that month
+GET {{host}}/employees/{{employeeId}}/salary-preview?year=2026&month=10
+
+### Calculate and lock the month for all employees
+POST {{host}}/salary-calculations
+Content-Type: application/json
+
+{
+  "year": 2026,
+  "month": 10
+}
+
+### Reporting time in the locked month is refused with 409 month-finalized
+POST {{host}}/employees/{{employeeId}}/time-entries
+Content-Type: application/json
+
+{
+  "workDate": "2026-10-06",
+  "fromTime": "09:00:00",
+  "toTime": "17:00:00"
+}
+
+### Revoke the calculation, which opens the month again
+POST {{host}}/salary-calculations/{{salaryCalculationId}}/revocation

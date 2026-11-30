@@ -4,7 +4,7 @@ A REST service for the employee lifecycle (join, leave, re-join), time reporting
 
 The requirements were intentionally ambiguous. This README states how each ambiguity was resolved and why the solution is built the way it is.
 
-<!-- TODO before submitting: remove every TODO comment in this file. -->
+<!-- TODO before submitting: rewrite in my own words, check every statement against the code, remove all TODO comments. -->
 
 ## Running the solution
 
@@ -21,7 +21,11 @@ dotnet run --project src/EmployeeService.Api --launch-profile https
 | OpenAPI definition, committed copy | [openapi.json](openapi.json) |
 | API base path | `https://localhost:7204/api/v1` |
 
-To start with an empty database, stop the service and delete the SQLite file <!-- TODO: file name and location -->.
+The service uses the ASP.NET Core development certificate for HTTPS. If the browser warns about the certificate, either trust it once with `dotnet dev-certs https --trust`, or use the plain HTTP address `http://localhost:5074`, which the same command also starts.
+
+The file `src/EmployeeService.Api/EmployeeService.Api.http` holds ready-made requests for the walk-through below; Rider, Visual Studio and VS Code can run them directly.
+
+The database file is `src/EmployeeService.Api/employee-service.db`. To start with an empty database, stop the service and delete it together with the two files next to it that end in `-shm` and `-wal`.
 
 ### Running the tests
 
@@ -29,18 +33,19 @@ To start with an empty database, stop the service and delete the SQLite file <!-
 dotnet test
 ```
 
-- `EmployeeService.Domain.Tests` holds unit tests, at least one per business rule.
-- `EmployeeService.Api.Tests` holds integration tests that call the HTTP API against an in-memory SQLite database.
+- `EmployeeService.Domain.Tests` holds unit tests of the business rules. They need no database.
+- `EmployeeService.Api.Tests` holds integration tests. They start the real application in memory and call it over HTTP, against an in-memory SQLite database and a clock the tests control.
 
 ### A first walk through the API
 
-<!-- TODO: verify each step against the running service and adjust the example values. -->
+<!-- TODO: run these steps once in Swagger UI and adjust the example values. -->
 
-1. `POST /api/v1/employees` to join an employee with a start date and hourly rate.
-2. Follow the `reportTime` link in the response to report worked time.
-3. `GET /api/v1/employees/{id}/salary-preview?year=2026&month=10` to see the salary for a month without closing it.
-4. `POST /api/v1/salary-calculations` with a year and month to calculate and lock that month.
-5. Try to report time in the locked month: the service answers 409 with code `month-finalised`.
+1. `POST /api/v1/employees` to join an employee with a start date in the past and an hourly rate. The response contains the employee's `id`. `GET /api/v1/employees` lists everyone.
+2. `POST /api/v1/employees/{employeeId}/time-entries` with `workDate`, `fromTime` and `toTime` to report worked time on a day of last month. Times are written as `09:00:00`.
+3. `GET /api/v1/employees/{employeeId}/salary-preview?year=2026&month=10` to see the salary for that month without closing it.
+4. `POST /api/v1/salary-calculations` with `year` and `month` to calculate that month for all employees and lock it.
+5. Try to report time in the locked month: the service answers 409 with code `month-finalized`.
+6. `POST /api/v1/salary-calculations/{salaryCalculationId}/revocation` to revoke the calculation. The month is open again.
 
 ## Assumptions
 
@@ -51,20 +56,23 @@ Each ambiguity in the brief is resolved by one explicit assumption.
 | Company | One implicit company. There is no Company entity or resource. |
 | Person and employment | An employee record is permanent. Employment is a separate period with a start date, an optional end date and a rate history. |
 | Join, leave, re-join | Join creates the employee with a first period. Leave sets the period's end date. Re-join adds a new period to the same employee. Periods never overlap and are never deleted. |
-| Returning employee | Recognised by personal code, which is unique and cannot be changed. |
+| Returning employee | Recognised by personal code, which is unique and cannot be changed. Joining with a registered personal code is refused, and the refusal links to the existing employee. |
 | Personal code | Latvian format: 11 digits, hyphen optional. Format check only, no checksum. |
 | Email | Required and unique, compared without regard to letter case. |
 | Active employee | Derived, not stored: the employee has a period covering the given date. |
 | Future dates | A start or end date may be in the future. The employee counts as employed only inside the period. |
+| Leaving | The end date is the last day of employment. It cannot be before the start date or before the last day the employee reported time for. |
 | Undoing a leave | Possible on the employee's latest period, by clearing the end date. |
 | Hourly rate | Belongs to the employment period, which keeps a rate history with effective-from dates. A raise adds a rate; it does not create a new period. |
-| Time entry | A date with a from-time and a to-time in company local time, in whole minutes. No time zones. |
+| Time entry | A work date with a from-time and a to-time in company local time, in whole minutes. No time zones. |
 | Entry across midnight | Not allowed. A night shift is reported as two entries. |
 | Breaks | Not modelled. An unpaid break is the gap between two entries. |
 | Inconsistent time reporting | Prevented by five rules, listed below. |
 | Salary | Gross only: reported time multiplied by the rate in force on the day. No tax, overtime or holiday coefficients. |
 | Salary period | A calendar month, calculated for the whole company at once, after the month has ended. |
-| Corrections after calculation | Revoke the calculation, correct the entries, calculate again. |
+| Rounding | One salary line per employee, employment period and rate. Each line is rounded once to 2 places, half away from zero; totals are sums of lines. |
+| Finalized month | Its time entries cannot be added, changed or deleted, and a new hourly rate cannot take effect on or before its last day. |
+| Corrections after calculation | Revoke the calculation, correct the entries, calculate again. The revoked calculation stays readable. |
 | Currency | A single currency; amounts are decimals with 2 places. |
 | Security | No authentication or authorisation, as the brief states. |
 
@@ -72,13 +80,13 @@ Each ambiguity in the brief is resolved by one explicit assumption.
 
 A time entry is refused when any of these holds:
 
-1. Its date is outside the employee's employment periods.
-2. Its date is in the future.
-3. It overlaps another entry of the same employee on the same day.
-4. It takes the day's total above the configured maximum (`TimeReporting:MaxHoursPerDay`, default 12).
-5. Its month already has a finalised salary calculation.
+1. Its work date is outside the employee's employment periods.
+2. Its work date is in the future.
+3. It overlaps another entry of the same employee on the same day. Entries may share a start or end minute.
+4. It takes the day's total above the configured maximum (`TimeReporting:MaxHoursPerDay` in `appsettings.json`, default 12).
+5. Its month already has a finalized salary calculation.
 
-The same checks apply when an entry is changed, and rule 5 also applies when one is deleted. The checks and the write run in one database transaction, so two simultaneous requests cannot both pass.
+The same checks apply when an entry is changed, compared against the employee's other entries of that day. Rule 5 also applies when an entry is deleted.
 
 ## Architecture
 
@@ -86,22 +94,22 @@ The solution has four projects whose references all point inward to the Domain, 
 
 ```mermaid
 flowchart TD
-    Api["Api<br/>Controllers, response models, links"]
+    Api["Api<br/>Controllers, requests and resources, error handling"]
     Infrastructure["Infrastructure<br/>EF Core, SQLite, repositories"]
-    Application["Application<br/>Use cases, transactions, paging"]
-    Domain["Domain<br/>Aggregates, rules, domain exceptions"]
+    Application["Application<br/>One service per aggregate, transactions"]
+    Domain["Domain<br/>Aggregates, rules, repository interfaces"]
     Api -->|calls| Application
     Api -->|registers at startup| Infrastructure
-    Infrastructure -->|implements| Application
+    Infrastructure -->|implements repositories of| Domain
     Application --> Domain
 ```
 
 | Project | Responsibility |
 | --- | --- |
-| `EmployeeService.Domain` | Aggregates, value objects, domain services, repository interfaces, domain exceptions. References nothing. |
-| `EmployeeService.Application` | One application service per aggregate, with one method per operation; transaction boundaries, paging and sorting inputs. |
+| `EmployeeService.Domain` | Aggregates, value objects, domain services, repository interfaces, domain exceptions. References no other project and no framework package. |
+| `EmployeeService.Application` | One application service per aggregate, with one method per operation: load, let the domain decide, save. |
 | `EmployeeService.Infrastructure` | EF Core context and mappings, repository implementations, migrations. |
-| `EmployeeService.Api` | Controllers, request and response models, mappers, link service, error handling, OpenAPI. |
+| `EmployeeService.Api` | Controllers, request and resource records, mappers, error handling, OpenAPI. |
 
 The Api project references Infrastructure only to register it at startup. Controllers never use it directly.
 
@@ -112,12 +120,13 @@ Three aggregates refer to each other by id only.
 | Aggregate | Contains | Behaviour |
 | --- | --- | --- |
 | Employee | Personal data and its employment periods, each with a rate history | Join, leave, undo leave, re-join, change rate, update details, report time |
-| TimeEntry | Employee id, date, from, to | Update; the duration in minutes is derived |
-| SalaryCalculation | Month, status (Finalised or Revoked) and its lines | Calculate, revoke; the total is derived |
+| TimeEntry | Employee id, work date, time range | Update; the duration in minutes is derived |
+| SalaryCalculation | Month, status (Finalized or Revoked), timestamps and its lines | Finalize, revoke; the total is derived |
 
-Time entries are a separate aggregate because they grow without bound. An entry is still created through the Employee, so the employment check stays inside the Employee aggregate. Rules that need more than one aggregate (overlap, daily limit, month lock) live in domain services that read through repository interfaces.
-
-The salary preview and the monthly calculation use the same `SalaryCalculator`, so they can never disagree.
+- **Time entries are a separate aggregate** because they grow without bound. An entry is still created through the Employee, so the employment check stays inside the Employee aggregate.
+- **Rules that need more than one aggregate** live in two domain services, which read through repository interfaces: `TimeReportService` (overlap, daily limit, month lock) and `EmploymentService` (leave not before the last reported day, rate change not into a finalized month).
+- **Value objects guard their own shape:** `PersonalCode`, `Email`, `HourlyRate`, `TimeRange`, `Money`, `YearMonth`. An invalid one cannot be constructed.
+- **The salary preview and the monthly calculation use the same `SalaryCalculator`,** so they can never disagree.
 
 ## Design decisions
 
@@ -126,100 +135,101 @@ The salary preview and the monthly calculation use the same `SalaryCalculator`, 
 | Tactical domain-driven design | The business rules live in the model, where they can be unit tested without a database or web server. |
 | "Active" is derived from the periods | A stored flag would be a second source of truth and would need a background job to flip on a future end date. |
 | Rate history inside the employment period | A period means joined-to-left. Creating a new period for a raise would make a raise look like leaving and re-joining. |
-| Time entries as date plus from and to | It makes the overlap rule possible, which is the strongest guard against inconsistent reporting. |
-| Durations stored as whole minutes | Integers avoid rounding drift, and SQLite cannot sum decimals. |
-| Salary calculation as a stored, immutable document | Something must record that a month was paid, so that later time entries can be refused. Lines copy the rate and minutes, so the document stays correct whatever changes later. |
+| Time entries as work date plus from and to | It makes the overlap rule possible, which is the strongest guard against inconsistent reporting. |
+| Durations as whole minutes | Integers avoid rounding drift. |
+| Salary calculation as a stored, immutable document | Something must record that a month was paid, so that later changes can be refused. Lines copy the rate and minutes, so the document stays correct whatever changes later. |
 | Revoke marks the document, it does not delete it | History is preserved, in the spirit of the brief. |
+| A rate cannot take effect on or before the last finalized day | A rate applies from its effective date onwards, so a date in an earlier, open month would still change the pay of a finalized one. |
+| An employee's view of salary calculations shows only that employee's lines | `GET /employees/{employeeId}/salary-calculations` must not reveal what colleagues were paid. |
+| Ids are GUIDs created in the domain (version 7) | An entity has its identity before it is saved, and tests need no database. Version 7 ids are time-ordered. |
+| Ids come from the URL, state from the body | Each value has one source per request, so a path and a body can never disagree. |
 | No period id in the leave, undo-leave and rate-change paths | An employee has at most one open period, so the id would carry no information. The period list still exposes every period with its id. |
+| One clock reading per request | "Today" is fixed when the request arrives, so every rule in one request sees the same date. Tests replace the clock. |
 | Web API controllers | Explicit grouping per resource. |
-| EF Core with SQLite | A real relational database with unique indexes and transactions, and nothing to install. The EF Core InMemory provider enforces neither, so it was not used, also not in tests. |
-| Code-first OpenAPI | Idiomatic in .NET. The definition is generated from the code and a copy is committed. |
+| EF Core with SQLite | A real relational database with unique indexes, foreign keys and transactions, and nothing to install. The EF Core InMemory provider enforces none of these, so it was not used, also not in tests. |
+| Unique indexes behind the application checks | Personal code, email and "one finalized calculation per month" are checked in code for a clear answer, and by the database for the case of two simultaneous requests. |
+| Code-first OpenAPI | Idiomatic in .NET. The definition is generated from the code at build time and a copy is committed. |
 | Swagger UI in every environment | A reviewer can use it however the service is started. A production system would restrict it. |
 | 400 for invalid input, 409 for refusals by state | A 400 means the request can never be valid as sent; a 409 means it is valid but the current state refuses it. 400 is the ASP.NET Core default for invalid input, so it is used instead of 422. |
 | A specific exception class per rule | Tests assert the exact rule that fired, and one handler maps them all to HTTP 409. |
-| Not used: CQRS, MediatR, domain events | They would add machinery without improving anything at this size. |
+| Not used: CQRS, MediatR, domain events, AutoMapper | They would add machinery without improving anything at this size. |
 
 ## API overview
 
-All routes start with `/api/v1`. URL paths use kebab-case; JSON properties and operation names use camelCase. The complete endpoint list is in Swagger UI.
+All routes start with `/api/v1`. URL paths use kebab-case; JSON properties and operation names use camelCase. Every operation is described in Swagger UI and in [openapi.json](openapi.json), where the operation name is the `operationId`.
 
-| Resource group | Operations |
+| Operation | Method and path |
 | --- | --- |
-| Employees | `listEmployees`, `createEmployee`, `getEmployee`, `updateEmployee` |
-| Employment periods | `listEmploymentPeriods`, `rejoinEmployee`, `leaveEmployee`, `undoLeave`, `changeRate` |
-| Time entries | `listTimeEntries`, `reportTime`, `getTimeEntry`, `updateTimeEntry`, `deleteTimeEntry` |
-| Salary | `previewSalary`, `listSalaryCalculations`, `calculateSalary`, `getSalaryCalculation`, `revokeSalaryCalculation` |
+| `listEmployees` | GET `/employees?page=&pageSize=` |
+| `createEmployee` | POST `/employees` |
+| `getEmployee` | GET `/employees/{employeeId}` |
+| `updateEmployee` | PUT `/employees/{employeeId}` |
+| `listEmploymentPeriods` | GET `/employees/{employeeId}/employment-periods` |
+| `rejoinEmployee` | POST `/employees/{employeeId}/employment-periods` |
+| `leaveEmployee` | POST `/employees/{employeeId}/termination` |
+| `undoLeave` | DELETE `/employees/{employeeId}/termination` |
+| `changeRate` | POST `/employees/{employeeId}/hourly-rate` |
+| `listTimeEntries` | GET `/employees/{employeeId}/time-entries` |
+| `reportTime` | POST `/employees/{employeeId}/time-entries` |
+| `getTimeEntry` | GET `/employees/{employeeId}/time-entries/{timeEntryId}` |
+| `updateTimeEntry` | PUT `/employees/{employeeId}/time-entries/{timeEntryId}` |
+| `deleteTimeEntry` | DELETE `/employees/{employeeId}/time-entries/{timeEntryId}` |
+| `previewSalary` | GET `/employees/{employeeId}/salary-preview?year=&month=` |
+| `listEmployeeSalaryCalculations` | GET `/employees/{employeeId}/salary-calculations` |
+| `listSalaryCalculations` | GET `/salary-calculations` |
+| `calculateSalary` | POST `/salary-calculations` |
+| `getSalaryCalculation` | GET `/salary-calculations/{salaryCalculationId}` |
+| `revokeSalaryCalculation` | POST `/salary-calculations/{salaryCalculationId}/revocation` |
 
-### Links
+Lists are returned inside an object, `{ "items": [ ... ] }`, so that paging data and links can be added without breaking clients.
 
-Responses carry HAL-style links in a `_links` object. Each link has an `href` and, as an extension to HAL, a `method`.
+### Paging
 
-```json
-{
-  "id": 42,
-  "firstName": "Anna",
-  "_links": {
-    "self": { "href": "https://localhost:7204/api/v1/employees/42", "method": "GET" },
-    "leaveEmployee": { "href": "https://localhost:7204/api/v1/employees/42/termination", "method": "POST" }
-  }
-}
-```
-
-- An action link is present only while the action is allowed. For example, `leaveEmployee` appears only when the employee has an open period, and `updateTimeEntry` only while the entry's month is not finalised.
-- The link name is also the OpenAPI `operationId`, so a client finds the request body of a link by looking up that operation.
-- Links are generated from the controller routes, not hard-coded.
-
-### Paging, filtering and sorting
-
-- Paging: `?page=1&pageSize=20`, maximum page size 100. The response has `items`, `page`, `pageSize`, `totalCount` and `self`, `next` and `previous` links that keep the current filters and sort.
-- Filtering: explicit named parameters per list, for example `employedFrom`, `employedTo` and `name` on employees.
-- Sorting: `?sort=lastName:asc,firstName:desc`. An unknown field or direction returns 400 with the allowed values.
+`listEmployees` is paged: `?page=1&pageSize=20`, with page numbers from 1 and a page size of at most 100. The response holds `items`, `page`, `pageSize`, `totalCount` and `totalPages`, and a `_links` object with `self` and, when they exist, `next` and `previous`. Each link has an `href` and a `method`, so a client can walk the list without building URLs. The other lists are short by nature (one employee's periods, entries or calculations) and return everything.
 
 ### Versioning
 
-The version is in the URL. A breaking change would get `/api/v2`; additive changes would not. Header versioning was rejected because links would no longer be followable on their own.
+The version is in the URL. A breaking change would get `/api/v2`; additive changes would not.
 
 ### Errors
 
-Every error is an [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457) response with an added `code` field for programs to act on.
+Every error is an [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457) response with media type `application/problem+json` and an added `code` field for programs to act on.
 
 ```json
 {
   "type": "urn:employee-service:problem:time-entry-overlap",
-  "title": "Time entry overlaps another entry",
+  "title": "Time entry overlap",
   "status": 409,
-  "detail": "The entry 09:00 to 12:00 on 2026-11-24 overlaps an existing entry 11:00 to 13:00.",
-  "instance": "/api/v1/employees/42/time-entries",
+  "detail": "The time entry overlaps another entry on that day (11:00 to 13:00).",
+  "instance": "/api/v1/employees/0193.../time-entries",
   "code": "time-entry-overlap"
 }
 ```
 
 | Status | Used for |
 | --- | --- |
-| 400 | The request can never be valid as sent: missing fields, bad formats, a to-time not later than the from-time, an unknown sort field. Validation responses add an `errors` map per field. |
-| 404 | Resource not found. |
+| 400 | The request can never be valid as sent: missing fields, bad formats, a to-time not later than the from-time, a month outside 1 to 12. Code `validation`; field-level problems add an `errors` object. |
+| 404 | The resource does not exist, or belongs to another employee than the one in the URL. Code `not-found`. |
 | 409 | The request is valid in itself, but the current state refuses it, for example re-joining an employee who is still employed. The same request could succeed at another moment. |
 | 500 | Unexpected failure, with no internal detail exposed. |
-
-<!-- TODO: check each code below against the implemented exceptions. -->
 
 | Code (409) | Meaning |
 | --- | --- |
 | `personal-code-already-registered` | An employee with this personal code exists; the response links to it |
 | `email-already-registered` | Another employee already has this email |
 | `employee-already-employed` | Re-join while a period is open |
-| `employee-not-employed` | Leave with no open period, or time reported outside any period |
-| `employment-period-overlap` | A new period would overlap an existing one |
-| `invalid-employment-end-date` | End date before the start date or before the last time entry |
+| `employee-not-employed` | Leave or rate change with no open period, or time reported on a day outside any period |
+| `employment-period-overlap` | A new period would start on or before the end of the previous one |
+| `invalid-employment-end-date` | End date before the start date, or before the last day time was reported for |
 | `leave-cannot-be-undone` | The employee's latest period has no end date, so there is no leave to undo |
-| `invalid-rate-effective-date` | Rate date not after the latest rate, or in a finalised month, or the period has an end date |
-| `time-entry-in-future` | Entry date is later than today |
-| `time-entry-overlap` | Entry overlaps another entry that day |
-| `daily-limit-exceeded` | Day total above the configured maximum |
-| `month-finalised` | Time entries of a finalised month cannot change |
-| `month-not-ended` | The month to calculate has not ended |
-| `salary-calculation-already-exists` | The month already has a finalised calculation |
-| `salary-calculation-already-revoked` | The calculation is already revoked |
+| `invalid-rate-effective-date` | Rate date not after the latest rate, or not after the last finalized month, or the period has an end date |
+| `time-entry-in-future` | The work date is later than today |
+| `time-entry-overlap` | The entry overlaps another entry that day |
+| `time-entry-daily-limit-exceeded` | The day's total would be above the configured maximum |
+| `month-finalized` | Time entries of a finalized month cannot be added, changed or deleted |
+| `salary-calculation-can-be-done-only-on-ended-month` | The month to calculate has not ended |
+| `salary-calculation-already-exists` | The month already has a finalized calculation |
+| `salary-calculation-has-already-been-revoked` | The calculation is already revoked |
 
 ## Out of scope
 
@@ -231,15 +241,17 @@ Every error is an [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9
 | Audit trail of time entry changes | Keep a change history |
 | Adjustment postings | Correct a paid month in the next period instead of revoking |
 | Authentication and authorisation | Protect every operation |
-| Cursor paging, a generic filter language | Add them when list sizes require it |
 | Contract details such as agreement number and position | Store them on the employment period |
 | Removing an employment period entered by mistake | Allow deleting a period that has no time entries |
 
 ## What I would do next
 
-<!-- TODO: rewrite in your own words after implementation; keep it to what you would really do. -->
+<!-- TODO: keep only what I would really do, in my own words. Remove the links item if links get implemented. -->
 
-- Add authentication and restrict Swagger UI outside development.
-- Record who changed time entries and when.
-- Replace revoke-and-recalculate with adjustment postings in the following month.
-- Move from SQLite to a server database and review the transaction isolation for the overlap checks.
+- **Filtering and sorting on the employee list,** and paging on the time entry list, which grows over the years.
+- **Links in every response.** The paged employee list and the refusal of a duplicate personal code already carry `_links`. The next step is state-dependent links on every resource, for example `leaveEmployee` only while the employee has an open period, named after the OpenAPI operations.
+- **A date range for the salary preview,** next to the calendar month.
+- **Authentication,** and Swagger UI restricted outside development.
+- **A record of who changed time entries and when.**
+- **Adjustment postings** in the following month, in place of revoke-and-recalculate.
+- **A server database.** On SQL Server I would cluster on a sequential key and keep the GUID as the public identifier, and review the transaction isolation of the overlap and daily-limit checks.

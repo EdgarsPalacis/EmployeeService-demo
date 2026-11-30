@@ -1,4 +1,5 @@
 ﻿using EmployeeService.Api.Common;
+using EmployeeService.Application.Common;
 using EmployeeService.Application.Employees;
 using EmployeeService.Domain.Employees;
 
@@ -19,6 +20,26 @@ internal static class EmployeeMapper
             IsCurrentlyEmployed: currentPeriod is not null,
             CurrentEmployment: currentPeriod is null ? null : ToEmploymentResource(currentPeriod, today));
 
+    }
+
+    /// <summary>
+    /// A page of employees. The link to a page is built by the caller, which knows the routes.
+    /// </summary>
+    internal static PagedResource<EmployeeResource> ToPagedResource(PagedList<Employee> employees, DateOnly today, Func<int, string> pageUrl)
+    {
+        var links = new Dictionary<string, Link> { ["self"] = new(pageUrl(employees.Page), HttpMethods.Get) };
+        if (employees.HasNext) links["next"] = new Link(pageUrl(employees.Page + 1), HttpMethods.Get);
+        if (employees.HasPrevious) links["previous"] = new Link(pageUrl(employees.Page - 1), HttpMethods.Get);
+
+        return new PagedResource<EmployeeResource>(
+            Items: employees.Items.Select(employee => ToResource(employee, today)).ToList(),
+            Page: employees.Page,
+            PageSize: employees.PageSize,
+            TotalCount: employees.TotalCount,
+            TotalPages: employees.TotalPages)
+        {
+            Links = links
+        };
     }
 
     internal static JoinEmployeeCommand ToCreateCommand(CreateEmployeeRequest createRequest)

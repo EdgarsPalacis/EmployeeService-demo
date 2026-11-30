@@ -12,6 +12,17 @@ internal sealed class EmployeeRepository(AppDbContext dbContext) : IEmployeeRepo
     public Task<Employee?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
         dbContext.Employees.SingleOrDefaultAsync(employee => employee.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<Employee>> ListPageAsync(int skip, int take, CancellationToken cancellationToken) =>
+        await dbContext.Employees
+            .OrderBy(employee => employee.LastName)
+            .ThenBy(employee => employee.FirstName)
+            .ThenBy(employee => employee.Id)   // makes the order, and so the pages, stable for equal names
+            .Skip(skip)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+
+    public Task<int> CountAsync(CancellationToken cancellationToken) => dbContext.Employees.CountAsync(cancellationToken);
+
     public async Task<IReadOnlyList<Employee>> ListByIdsAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken) =>
         await dbContext.Employees
             .Where(employee => ids.Contains(employee.Id))

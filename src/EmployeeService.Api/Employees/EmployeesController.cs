@@ -17,6 +17,24 @@ public sealed class EmployeesController(
     SalaryAppService salaryAppService,
     RequestClock requestClock) : ControllerBase
 {
+    [HttpGet(Name = RouteNames.ListEmployees)]
+    [EndpointSummary("Returns the employees, one page at a time.")]
+    [EndpointDescription("Returns all employees, current and former, ordered by last name and first name. The page number starts at 1; the page size is 20 unless given, and at most 100. The response holds the items, the total count and the number of pages, and links to this page and, when they exist, to the next and the previous page.")]
+    [ProducesResponseType<PagedResource<EmployeeResource>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemCodes.ContentType)]
+    public async Task<ActionResult<PagedResource<EmployeeResource>>> ListEmployees(
+        [Range(1, int.MaxValue)] int page = 1,
+        [Range(1, PagedList<object>.MaxPageSize)] int pageSize = PagedList<object>.DefaultPageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var employees = await employeeAppService.ListEmployeesAsync(page, pageSize, cancellationToken);
+
+        return Ok(EmployeeMapper.ToPagedResource(
+            employees,
+            requestClock.Today,
+            pageNumber => Url.Link(RouteNames.ListEmployees, new { page = pageNumber, pageSize })!));
+    }
+
     [HttpGet("{employeeId:guid}", Name = RouteNames.GetEmployee)]
     [EndpointSummary("Returns one employee.")]
     [EndpointDescription("Returns the employee's details and, if the employee is employed today, the current employment period with the hourly rate in force today.")]
