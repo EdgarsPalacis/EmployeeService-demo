@@ -117,7 +117,7 @@ The solution has four projects whose references all point inward to the Domain, 
 flowchart TD
     Api["Api<br/>Controllers, requests and resources, error handling"]
     Infrastructure["Infrastructure<br/>EF Core, SQLite, repositories"]
-    Application["Application<br/>One service per aggregate, transactions"]
+    Application["Application<br/>Commands, queries and their handlers"]
     Domain["Domain<br/>Aggregates, rules, repository interfaces"]
     Api -->|calls| Application
     Api -->|registers at startup| Infrastructure
@@ -128,7 +128,7 @@ flowchart TD
 | Project | Responsibility |
 | --- | --- |
 | `EmployeeService.Domain` | Aggregates, value objects, domain services, repository interfaces, domain exceptions. References no other project and no framework package. |
-| `EmployeeService.Application` | One application service per aggregate, with one method per operation: load, let the domain decide, save. |
+| `EmployeeService.Application` | One handler per use case, with a command or a query as its input: load, let the domain decide, save. |
 | `EmployeeService.Infrastructure` | EF Core context and mappings, repository implementations, migrations. |
 | `EmployeeService.Api` | Controllers, request and resource records, mappers, links, error handling, OpenAPI. |
 
@@ -172,8 +172,8 @@ Three aggregates refer to each other by id only.
 | Code-first OpenAPI | Idiomatic in .NET. The definition is generated from the code at build time and a copy is committed. |
 | Swagger UI in every environment | A reviewer can use it however the service is started. A production system would restrict it. |
 | 400 for invalid input, 409 for refusals by state | A 400 means the request can never be valid as sent; a 409 means it is valid but the current state refuses it. 400 is the ASP.NET Core default for invalid input, so it is used instead of 422. |
-| A specific exception class per rule | Tests assert the exact rule that fired, and one handler maps them all to HTTP 409. |
-| Not used: CQRS, MediatR, domain events, AutoMapper | They would add machinery without improving anything at this size. |
+| A specific exception class per rule | Tests assert the exact rule that fired, and one exception handler maps them all to HTTP 409. |
+| Commands, queries and handlers, without a mediator library | Each use case is one small class with a command or a query as its input, and a controller action asks for the handler it needs. A mediator such as MediatR would add a dispatcher and a pipeline for cross-cutting concerns, which this service does not need yet. |
 
 ## API overview
 
@@ -311,3 +311,4 @@ Every error also carries a `traceId`, the id of the request, for finding it in l
 - **A record of who changed time entries and when.**
 - **Adjustment postings** in the following month, in place of revoke-and-recalculate.
 - **A server database.** On SQL Server I would cluster on a sequential key and keep the GUID as the public identifier, and review the transaction isolation of the overlap and daily-limit checks.
+- **A read model for the queries.** Commands and queries are separate types, but both still load the same aggregates. The list queries could read flat projections straight from the database.
