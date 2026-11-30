@@ -1,8 +1,8 @@
 ﻿using System.Globalization;
 using EmployeeService.Domain.Employees;
 using EmployeeService.Domain.Employees.Exceptions;
-using EmployeeService.Domain.Salary;
-using EmployeeService.Domain.Salary.Exceptions;
+using EmployeeService.Domain.SalaryCalculations;
+using EmployeeService.Domain.SalaryCalculations.Exceptions;
 using EmployeeService.Domain.Tests.Salary;
 using EmployeeService.Domain.TimeEntries;
 using EmployeeService.Domain.TimeEntries.Exceptions;

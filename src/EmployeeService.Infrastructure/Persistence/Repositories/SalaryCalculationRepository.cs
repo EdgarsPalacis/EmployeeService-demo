@@ -1,4 +1,4 @@
-using EmployeeService.Domain.Salary;
+using EmployeeService.Domain.SalaryCalculations;
 using Microsoft.EntityFrameworkCore;
 
 namespace EmployeeService.Infrastructure.Persistence.Repositories;

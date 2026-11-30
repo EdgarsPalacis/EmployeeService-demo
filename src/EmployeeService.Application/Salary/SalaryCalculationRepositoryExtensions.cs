@@ -1,5 +1,5 @@
 ﻿using EmployeeService.Application.Common;
-using EmployeeService.Domain.Salary;
+using EmployeeService.Domain.SalaryCalculations;
 
 namespace EmployeeService.Application.Salary;
 

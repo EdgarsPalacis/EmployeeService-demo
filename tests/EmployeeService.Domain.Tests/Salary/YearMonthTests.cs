@@ -1,4 +1,4 @@
-﻿using EmployeeService.Domain.Salary;
+﻿using EmployeeService.Domain.SalaryCalculations;
 
 namespace EmployeeService.Domain.Tests.Salary;
 

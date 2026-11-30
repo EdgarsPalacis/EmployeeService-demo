@@ -5,7 +5,7 @@ using EmployeeService.Api.Salary;
 using EmployeeService.Application.Common;
 using EmployeeService.Application.Employees;
 using EmployeeService.Application.Salary;
-using EmployeeService.Domain.Salary;
+using EmployeeService.Domain.SalaryCalculations;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EmployeeService.Api.Employees;

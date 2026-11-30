@@ -1,7 +1,7 @@
 ﻿using EmployeeService.Domain.Employees;
 using EmployeeService.Domain.TimeEntries;
 
-namespace EmployeeService.Domain.Salary;
+namespace EmployeeService.Domain.SalaryCalculations;
 
 public static class SalaryCalculator
 {

@@ -1,7 +1,7 @@
 ﻿using EmployeeService.Application.Common;
 using EmployeeService.Domain.Employees;
-using EmployeeService.Domain.Salary;
-using EmployeeService.Domain.Salary.Exceptions;
+using EmployeeService.Domain.SalaryCalculations;
+using EmployeeService.Domain.SalaryCalculations.Exceptions;
 using EmployeeService.Domain.TimeEntries;
 
 namespace EmployeeService.Application.Salary;

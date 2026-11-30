@@ -1,6 +1,6 @@
 ﻿using System.Globalization;
 
-namespace EmployeeService.Domain.Salary;
+namespace EmployeeService.Domain.SalaryCalculations;
 
 public sealed record Money
 {

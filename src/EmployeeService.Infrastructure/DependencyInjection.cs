@@ -1,5 +1,5 @@
 using EmployeeService.Domain.Employees;
-using EmployeeService.Domain.Salary;
+using EmployeeService.Domain.SalaryCalculations;
 using EmployeeService.Domain.TimeEntries;
 using EmployeeService.Infrastructure.Persistence;
 using EmployeeService.Infrastructure.Persistence.Repositories;

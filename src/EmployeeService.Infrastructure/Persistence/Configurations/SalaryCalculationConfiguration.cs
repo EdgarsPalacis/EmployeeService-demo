@@ -1,6 +1,6 @@
 using System.Globalization;
 using EmployeeService.Domain.Employees;
-using EmployeeService.Domain.Salary;
+using EmployeeService.Domain.SalaryCalculations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

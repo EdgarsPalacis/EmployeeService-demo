@@ -1,6 +1,6 @@
 ﻿using EmployeeService.Domain.Employees;
-using EmployeeService.Domain.Salary;
-using EmployeeService.Domain.Salary.Exceptions;
+using EmployeeService.Domain.SalaryCalculations;
+using EmployeeService.Domain.SalaryCalculations.Exceptions;
 
 namespace EmployeeService.Domain.Tests.Salary;
 

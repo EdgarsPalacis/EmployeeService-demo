@@ -1,6 +1,6 @@
-﻿using EmployeeService.Domain.Salary.Exceptions;
+﻿using EmployeeService.Domain.SalaryCalculations.Exceptions;
 
-namespace EmployeeService.Domain.Salary;
+namespace EmployeeService.Domain.SalaryCalculations;
 
 public sealed class SalaryCalculation
 {

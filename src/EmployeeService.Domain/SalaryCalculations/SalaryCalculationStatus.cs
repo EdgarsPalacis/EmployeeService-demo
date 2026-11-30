@@ -1,4 +1,4 @@
-﻿namespace EmployeeService.Domain.Salary;
+﻿namespace EmployeeService.Domain.SalaryCalculations;
 
 public enum SalaryCalculationStatus
 {

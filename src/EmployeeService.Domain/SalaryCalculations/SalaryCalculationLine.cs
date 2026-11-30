@@ -1,6 +1,6 @@
 ﻿using EmployeeService.Domain.Employees;
 
-namespace EmployeeService.Domain.Salary;
+namespace EmployeeService.Domain.SalaryCalculations;
 
 public sealed record SalaryCalculationLine(
     Guid EmployeeId,

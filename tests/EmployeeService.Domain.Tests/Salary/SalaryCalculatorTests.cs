@@ -1,5 +1,5 @@
 ﻿using EmployeeService.Domain.Employees;
-using EmployeeService.Domain.Salary;
+using EmployeeService.Domain.SalaryCalculations;
 using EmployeeService.Domain.TimeEntries;
 
 namespace EmployeeService.Domain.Tests.Salary;

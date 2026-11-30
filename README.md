@@ -300,7 +300,7 @@ Every error also carries a `traceId`, the id of the request, for finding it in l
 | Adjustment postings | Correct a paid month in the next period instead of revoking |
 | Authentication and authorisation | Protect every operation |
 | Contract details such as agreement number and position | Store them on the employment period |
-| Removing an employment period entered by mistake | Allow deleting a period that has no time entries |
+| Correcting or removing an employment period or an hourly rate entered by mistake | Allow it while no time entry or finalized salary depends on the period or the rate |
 
 ## What I would do next
 
