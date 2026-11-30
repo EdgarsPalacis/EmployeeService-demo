@@ -21,7 +21,7 @@ public sealed class EmploymentPeriod
 
     public DateOnly? EndDate { get; private set; }
 
-    public IReadOnlyCollection<EffectiveRate> EffectiveRates => _rates;
+    public IReadOnlyCollection<EffectiveRate> HourlyRates => _rates;
 
     /// <summary>A period is open while it has no end date, even if it has not started yet.</summary>
     public bool IsOpen => EndDate is null;

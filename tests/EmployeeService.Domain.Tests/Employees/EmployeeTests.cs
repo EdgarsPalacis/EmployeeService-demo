@@ -44,7 +44,7 @@ public class EmployeeTests
         Assert.Null(period.EndDate);
         Assert.True(period.IsOpen);
 
-        var rate = Assert.Single(period.EffectiveRates);
+        var rate = Assert.Single(period.HourlyRates);
         Assert.Equal(Start, rate.EffectiveFrom);
         Assert.Equal(new HourlyRate(15.50m), rate.Rate);
     }
@@ -176,7 +176,7 @@ public class EmployeeTests
 
         employee.Leave(Start.AddMonths(1));
 
-        var rate = Assert.Single(LatestPeriod(employee).EffectiveRates);
+        var rate = Assert.Single(LatestPeriod(employee).HourlyRates);
         Assert.Equal(new HourlyRate(15.50m), rate.Rate);
     }
 
@@ -189,7 +189,7 @@ public class EmployeeTests
 
         employee.Leave(endDate);
 
-        Assert.Equal(2, LatestPeriod(employee).EffectiveRates.Count);
+        Assert.Equal(2, LatestPeriod(employee).HourlyRates.Count);
     }
 
     // UndoLeave
@@ -243,7 +243,7 @@ public class EmployeeTests
 
         employee.UndoLeave();
 
-        Assert.Single(LatestPeriod(employee).EffectiveRates);
+        Assert.Single(LatestPeriod(employee).HourlyRates);
     }
 
     // Rejoin
@@ -261,7 +261,7 @@ public class EmployeeTests
         var period = LatestPeriod(employee);
         Assert.Equal(secondStartDate, period.StartDate);
         Assert.True(period.IsOpen);
-        var rate = Assert.Single(period.EffectiveRates);
+        var rate = Assert.Single(period.HourlyRates);
         Assert.Equal(secondStartDate, rate.EffectiveFrom);
         Assert.Equal(new HourlyRate(17m), rate.Rate);
     }
@@ -332,8 +332,8 @@ public class EmployeeTests
         employee.ChangeRate(effectiveFrom, 18m);
 
         var period = Assert.Single(employee.EmploymentPeriods);
-        Assert.Equal(2, period.EffectiveRates.Count);
-        Assert.Contains(period.EffectiveRates, rate => rate.EffectiveFrom == effectiveFrom && rate.Rate == new HourlyRate(18m));
+        Assert.Equal(2, period.HourlyRates.Count);
+        Assert.Contains(period.HourlyRates, rate => rate.EffectiveFrom == effectiveFrom && rate.Rate == new HourlyRate(18m));
     }
 
     [Fact]
@@ -431,11 +431,11 @@ public class EmployeeTests
     {
         var employee = JoinAnna();
 
-        employee.UpdateDetails("Anna Marija", "Kalnina", "anna.kalnina@example.lv");
+        employee.UpdateDetails("Anna Marija", "Kalnina", "anna.kalnina@inbox.lv");
 
         Assert.Equal("Anna Marija", employee.FirstName);
         Assert.Equal("Kalnina", employee.LastName);
-        Assert.Equal("anna.kalnina@example.lv", employee.Email.Value);
+        Assert.Equal("anna.kalnina@inbox.lv", employee.Email.Value);
     }
 
     [Fact]
@@ -443,11 +443,11 @@ public class EmployeeTests
     {
         var employee = JoinAnna();
 
-        employee.UpdateDetails("  Anna ", " Kalnina  ", " Anna.Kalnina@Example.LV ");
+        employee.UpdateDetails("  Anna ", " Kalnina  ", " Anna.Kalnina@inbox.lv ");
 
         Assert.Equal("Anna", employee.FirstName);
         Assert.Equal("Kalnina", employee.LastName);
-        Assert.Equal("anna.kalnina@example.lv", employee.Email.Value);
+        Assert.Equal("anna.kalnina@inbox.lv", employee.Email.Value);
     }
 
     [Fact]
@@ -456,7 +456,7 @@ public class EmployeeTests
         var employee = JoinAnna();
         var id = employee.Id;
 
-        employee.UpdateDetails("Anna", "Kalnina", "anna.kalnina@example.lv");
+        employee.UpdateDetails("Anna", "Kalnina", "anna.kalnina@inbox.lv");
 
         Assert.Equal(id, employee.Id);
         Assert.Equal("010190-12345", employee.PersonalCode.Value);
@@ -464,8 +464,8 @@ public class EmployeeTests
     }
 
     [Theory]
-    [InlineData("", "Kalnina", "anna.kalnina@example.lv")]
-    [InlineData("Anna", "   ", "anna.kalnina@example.lv")]
+    [InlineData("", "Kalnina", "anna.kalnina@inbox.lv")]
+    [InlineData("Anna", "   ", "anna.kalnina@inbox.lv")]
     [InlineData("Anna", "Kalnina", "not-an-email")]
     public void UpdateDetailsRejectsInvalidInputAndChangesNothing(string firstName, string lastName, string email)
     {
@@ -475,6 +475,6 @@ public class EmployeeTests
 
         Assert.Equal("Anna", employee.FirstName);
         Assert.Equal("Ozola", employee.LastName);
-        Assert.Equal("anna@example.lv", employee.Email.Value);
+        Assert.Equal("anna@inbox.lv", employee.Email.Value);
     }
 }

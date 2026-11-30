@@ -1,5 +1,4 @@
 ﻿using EmployeeService.Domain.TimeEntries;
-using EmployeeService.Domain.TimeEntries.Exceptions;
 
 namespace EmployeeService.Domain.Tests.TimeEntries;
 
@@ -14,7 +13,7 @@ public class TimeRangeTests
     [InlineData(23, 0, 0, 0)]
     public void ToTimeMustBeLaterThanFromTime(int fromHour, int fromMinute, int toHour, int toMinute)
     {
-        Assert.Throws<InvalidTimeRangeException>(() => Range(fromHour, fromMinute, toHour, toMinute));
+        Assert.Throws<ArgumentException>(() => Range(fromHour, fromMinute, toHour, toMinute));
     }
 
     [Fact]

@@ -135,6 +135,7 @@ The salary preview and the monthly calculation use the same `SalaryCalculator`, 
 | EF Core with SQLite | A real relational database with unique indexes and transactions, and nothing to install. The EF Core InMemory provider enforces neither, so it was not used, also not in tests. |
 | Code-first OpenAPI | Idiomatic in .NET. The definition is generated from the code and a copy is committed. |
 | Swagger UI in every environment | A reviewer can use it however the service is started. A production system would restrict it. |
+| 400 for invalid input, 409 for refusals by state | A 400 means the request can never be valid as sent; a 409 means it is valid but the current state refuses it. 400 is the ASP.NET Core default for invalid input, so it is used instead of 422. |
 | A specific exception class per rule | Tests assert the exact rule that fired, and one handler maps them all to HTTP 409. |
 | Not used: CQRS, MediatR, domain events | They would add machinery without improving anything at this size. |
 
@@ -195,9 +196,9 @@ Every error is an [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9
 
 | Status | Used for |
 | --- | --- |
-| 400 | Invalid input: missing fields, bad formats, unknown sort field. The response adds an `errors` map per field. |
+| 400 | The request can never be valid as sent: missing fields, bad formats, a to-time not later than the from-time, an unknown sort field. Validation responses add an `errors` map per field. |
 | 404 | Resource not found. |
-| 409 | A business rule refuses the request. |
+| 409 | The request is valid in itself, but the current state refuses it, for example re-joining an employee who is still employed. The same request could succeed at another moment. |
 | 500 | Unexpected failure, with no internal detail exposed. |
 
 <!-- TODO: check each code below against the implemented exceptions. -->
@@ -212,7 +213,6 @@ Every error is an [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9
 | `invalid-employment-end-date` | End date before the start date or before the last time entry |
 | `leave-cannot-be-undone` | The employee's latest period has no end date, so there is no leave to undo |
 | `invalid-rate-effective-date` | Rate date not after the latest rate, or in a finalised month, or the period has an end date |
-| `invalid-time-range` | To-time is not later than from-time |
 | `time-entry-in-future` | Entry date is later than today |
 | `time-entry-overlap` | Entry overlaps another entry that day |
 | `daily-limit-exceeded` | Day total above the configured maximum |

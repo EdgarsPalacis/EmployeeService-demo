@@ -1,0 +1,119 @@
+﻿using EmployeeService.Api.Common;
+using EmployeeService.Api.ErrorHandling;
+using EmployeeService.Application.Employees;
+using Microsoft.AspNetCore.Mvc;
+
+namespace EmployeeService.Api.Employees;
+
+[ApiController]
+[Route("api/v1/employees")]
+public sealed class EmployeesController(EmployeeAppService employeeService, TimeProvider timeProvider) : ControllerBase
+{
+    private DateOnly Today => DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
+
+    [HttpGet("{employeeId:guid}", Name = RouteNames.GetEmployee)]
+    [EndpointSummary("Returns one employee.")]
+    [EndpointDescription("Returns the employee's details and, if the employee is employed today, the current employment period with the hourly rate in force today.")]
+    [ProducesResponseType<EmployeeResource>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
+    public async Task<ActionResult<EmployeeResource>> GetEmployee(Guid employeeId, CancellationToken cancellationToken)
+    {
+        var employee = await employeeService.GetEmployee(employeeId, cancellationToken);
+
+        return Ok(EmployeeMapper.ToResource(employee, Today));
+    }
+
+    [HttpPost(Name = RouteNames.CreateEmployee)]
+    [EndpointSummary("Registers a new employee who joins the company.")]
+    [EndpointDescription("Creates the employee together with the first employment period. The start date may be in the future. The personal code and the email must not belong to another employee. If the personal code is already registered, the person has worked here before: the 409 response links to the existing employee, who can be re-joined.")]
+    [ProducesResponseType<EmployeeResource>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemCodes.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ProblemCodes.ContentType)]
+    public async Task<ActionResult<EmployeeResource>> CreateEmployee(CreateEmployeeRequest request, CancellationToken cancellationToken)
+    {
+        var employee = await employeeService.JoinEmployee(EmployeeMapper.ToCreateCommand(request), cancellationToken);
+
+        return CreatedAtRoute(RouteNames.GetEmployee, new { employeeId = employee.Id }, EmployeeMapper.ToResource(employee, Today));
+    }
+
+    [HttpPut("{employeeId:guid}", Name = RouteNames.UpdateEmployee)]
+    [EndpointSummary("Changes the employee's names and email.")]
+    [EndpointDescription("Replaces the first name, the last name and the email, so all three are sent on every update. The personal code identifies the person and cannot be changed. The email must not belong to another employee.")]
+    [ProducesResponseType<EmployeeResource>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemCodes.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ProblemCodes.ContentType)]
+    public async Task<ActionResult<EmployeeResource>> UpdateEmployee(Guid employeeId, UpdateEmployeeRequest request, CancellationToken cancellationToken)
+    {
+        var employee = await employeeService.UpdateEmployee(employeeId, EmployeeMapper.ToUpdateCommand(request), cancellationToken);
+
+        return Ok(EmployeeMapper.ToResource(employee, Today));
+    }
+
+    [HttpPost("{employeeId:guid}/termination", Name = RouteNames.LeaveEmployee)]
+    [EndpointSummary("Registers that the employee leaves the company.")]
+    [EndpointDescription("Ends the open employment period on the given date, the last day of employment. The date may be in the future, but not before the period's start date. Hourly rates scheduled to start after the end date are removed. Refused with 409 if the employee has no open employment period.")]
+    [ProducesResponseType<EmployeeResource>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemCodes.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ProblemCodes.ContentType)]
+    public async Task<ActionResult<EmployeeResource>> LeaveEmployee(Guid employeeId, EndEmploymentRequest request, CancellationToken cancellationToken)
+    {
+        var employee = await employeeService.LeaveEmployee(employeeId, request.EndDate, cancellationToken);
+
+        return Ok(EmployeeMapper.ToResource(employee, Today));
+    }
+
+    [HttpDelete("{employeeId:guid}/termination", Name = RouteNames.UndoLeave)]
+    [EndpointSummary("Withdraws a registered leave.")]
+    [EndpointDescription("Clears the end date of the latest employment period, so the employee is employed as if the leave had never been registered. Refused with 409 if the employee has an open employment period, because then there is no leave to undo.")]
+    [ProducesResponseType<EmployeeResource>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ProblemCodes.ContentType)]
+    public async Task<ActionResult<EmployeeResource>> UndoLeave(Guid employeeId, CancellationToken cancellationToken)
+    {
+        var employee = await employeeService.UndoLeave(employeeId, cancellationToken);
+
+        return Ok(EmployeeMapper.ToResource(employee, Today));
+    }
+
+    [HttpPost("{employeeId:guid}/employment-periods", Name = RouteNames.RejoinEmployee)]
+    [EndpointSummary("Registers that a former employee joins the company again.")]
+    [EndpointDescription("Starts a new employment period with its own hourly rate. Earlier periods stay in the history unchanged. The start date must be after the end date of the previous period and may be in the future. Refused with 409 if the employee still has an open employment period.")]
+    [ProducesResponseType<EmployeeResource>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemCodes.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ProblemCodes.ContentType)]
+    public async Task<ActionResult<EmployeeResource>> RejoinEmployee(Guid employeeId, RejoinEmployeeRequest request, CancellationToken cancellationToken)
+    {
+        var employee = await employeeService.RejoinEmployee(employeeId, request.StartDate, request.HourlyRate, cancellationToken);
+
+        return CreatedAtRoute(RouteNames.ListEmploymentPeriods, new { employeeId = employee.Id }, EmployeeMapper.ToResource(employee, Today));
+    }
+
+    [HttpPost("{employeeId:guid}/hourly-rate", Name = RouteNames.ChangeRate)]
+    [EndpointSummary("Changes the employee's hourly rate from a given date.")]
+    [EndpointDescription("Adds a rate to the open employment period, in force from the effective date. Earlier rates stay in the history, so work before that date keeps its rate. The effective date must be later than the period's latest rate and may be in the future. Refused with 409 if the employee has no open employment period.")]
+    [ProducesResponseType<EmployeeResource>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemCodes.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ProblemCodes.ContentType)]
+    public async Task<ActionResult<EmployeeResource>> ChangeHourlyRate(Guid employeeId, ChangeRateRequest request, CancellationToken cancellationToken)
+    {
+        var employee = await employeeService.ChangeRate(employeeId, request.EffectiveFrom, request.HourlyRate, cancellationToken);
+
+        return Ok(EmployeeMapper.ToResource(employee, Today));
+    }
+
+    [HttpGet("{employeeId:guid}/employment-periods", Name = RouteNames.ListEmploymentPeriods)]
+    [EndpointSummary("Returns the employee's employment history.")]
+    [EndpointDescription("Returns all employment periods, newest first. Each period has its start date, its end date if there is one, and every hourly rate with the date it took effect, oldest first.")]
+    [ProducesResponseType<CollectionResource<EmploymentPeriodResource>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemCodes.ContentType)]
+    public async Task<ActionResult<CollectionResource<EmploymentPeriodResource>>> ListEmploymentPeriods(Guid employeeId, CancellationToken cancellationToken)
+    {
+        var employee = await employeeService.GetEmployee(employeeId, cancellationToken);
+
+        return Ok(EmployeeMapper.ToEmploymentPeriodCollection(employee));
+    }
+}

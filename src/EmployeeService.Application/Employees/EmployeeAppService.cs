@@ -27,14 +27,14 @@ public sealed class EmployeeAppService(IEmployeeRepository employeeRepository)
 
     public Task<Employee> GetEmployee(Guid employeeId, CancellationToken cancellationToken) => LoadEmployee(employeeId, cancellationToken);
 
-    public async Task<Employee> UpdateEmployee(Guid employeeId, string firstName, string lastName, string email, CancellationToken cancellationToken)
+    public async Task<Employee> UpdateEmployee(Guid employeeId, UpdateEmployeeCommand command, CancellationToken cancellationToken)
     {
         var employee = await LoadEmployee(employeeId, cancellationToken);
 
         // The update is a PUT and sends the email every time, so the employee's own email is not a duplicate.
-        await EnsureEmailIsNotTaken(email, exceptEmployeeId: employee.Id, cancellationToken);
+        await EnsureEmailIsNotTaken(command.Email, exceptEmployeeId: employee.Id, cancellationToken);
 
-        employee.UpdateDetails(firstName, lastName, email);
+        employee.UpdateDetails(command.FirstName, command.LastName, command.Email);
 
         await employeeRepository.SaveChangesAsync(cancellationToken);
 

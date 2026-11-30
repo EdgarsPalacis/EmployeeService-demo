@@ -22,7 +22,7 @@ internal sealed class EmploymentPeriodConfiguration : IEntityTypeConfiguration<E
 
         // The rate history is a value collection owned by the period: its own table,
         // one row per effective date, always loaded and saved with the period.
-        builder.OwnsMany(period => period.EffectiveRates, rates =>
+        builder.OwnsMany(period => period.HourlyRates, rates =>
         {
             rates.ToTable("EffectiveRates");
             rates.WithOwner().HasForeignKey(PeriodIdColumn);
@@ -35,7 +35,7 @@ internal sealed class EmploymentPeriodConfiguration : IEntityTypeConfiguration<E
             // A period has at most one rate per date.
             rates.HasKey(PeriodIdColumn, nameof(EffectiveRate.EffectiveFrom));
         });
-        builder.Navigation(period => period.EffectiveRates)
+        builder.Navigation(period => period.HourlyRates)
             .HasField("_rates")
             .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
