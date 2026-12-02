@@ -1,183 +1,174 @@
 # Employee Service
 
-A REST service for the employee lifecycle (join, leave, re-join), time reporting and salary calculation of a single company. Built with ASP.NET Core on .NET 10 as a home assignment.
+This is my solution to the Employee Service home assignment. It is a REST API for one company that keeps track of its employees (joining, leaving and coming back), the hours they report and the salary that follows from those hours.
 
-The requirements were intentionally ambiguous. This README states how each ambiguity was resolved and why the solution is built the way it is.
+The brief leaves a lot open on purpose, so most of this README is about the choices I made where it was unclear, and why. If something looks odd in the code, the reason is hopefully written down here.
 
-## Running the solution
+## How to run it
 
-Prerequisite: the .NET 10 SDK. Nothing else needs to be installed; 
+You only need the .NET 10 SDK. The database is SQLite and is created on first start, so there is nothing else to install or set up.
 
-Clone repository to any folder and run this command to launch application.
+After cloning, from the repository root:
 
 ```
 dotnet run --project src/EmployeeService.Api --launch-profile https
 ```
 
-| What | Address |
-| --- | --- |
-| Swagger UI, to explore and call the API | `https://localhost:7204/swagger` |
-| OpenAPI definition, live | `https://localhost:7204/openapi/v1.json` |
-| OpenAPI definition, committed copy | [openapi.json](openapi.json) (generated at the build time) |
-| API base path | `https://localhost:7204/api/v1` |
+Then open Swagger UI at <https://localhost:7204/swagger>. From there you can read about every operation and call it.
 
-The service uses the ASP.NET Core development certificate for HTTPS. If the browser warns about the certificate, either trust it once with `dotnet dev-certs https --trust`, or start the service on plain HTTP with `--launch-profile http` in place of `--launch-profile https` and open `http://localhost:5074/swagger`. With the `https` profile, requests to port 5074 are redirected to HTTPS.
+Other useful addresses:
 
-## Database
+- API base path: `https://localhost:7204/api/v1`
+- Live OpenAPI definition: `https://localhost:7204/openapi/v1.json`
+- A copy of the definition is committed as [openapi.json](openapi.json). It is regenerated on every build, so it matches the code.
 
-SQLite the database is used as a persistence layer.
+HTTPS uses the ASP.NET Core development certificate. If your browser complains, run `dotnet dev-certs https --trust` once. Or skip HTTPS altogether with `--launch-profile http` and use <http://localhost:5074/swagger> instead.
 
-The database file is `src/EmployeeService.Api/employee-service.db`. It is created automatically on the first start. To start with an empty database, stop the service and delete it together with the two files next to it that end in `-shm` and `-wal`.
+### Database
 
-## Postman
+The data goes to `src/EmployeeService.Api/employee-service.db`. Migrations run at startup, so the file appears on its own. If you want a clean start, stop the service and delete the `.db` file together with the `-shm` and `-wal` files next to it.
 
-Although Swagger UI contains full documentation with examples, it is more practical to test application using Postman or similar tools that allow to import OpenAPI specification. You can import OpenAPI specification into Postman Collections by pointing to URL <https://localhost:7204/openapi/v1.json>
-
-Start with creating a new employee, for example:
-
-POST <https://localhost:7204>
-
-```json
-{
-  "personalCode": "141078-12345",
-  "firstName": "Jānis",
-  "lastName": "Bērziņš",
-  "email": "jb@example.lv",
-  "startDate": "2026-10-01",
-  "hourlyRate": "25.45"
-}
-```
-
-In the response "Location" header you will get a link to a newly created employee resource along with fully formatted body of EmployeeResource. Each resource contains HAL-friendly navigation links that can be used to examine all possible actions on that resource according to it's current state. GET actions are "clickable" straight away, but POST and PUT actions will require Body to be included (use examples from Swagger page).
-
-### Running the tests
+### Tests
 
 ```
 dotnet test
 ```
 
-- `EmployeeService.Domain.Tests` holds unit tests of the business rules. They need no database.
-- `EmployeeService.Api.Tests` holds integration tests. They start the real application in memory and call it over HTTP, against an in-memory SQLite database and a clock the tests control.
+There are two test projects. `EmployeeService.Domain.Tests` tests the business rules directly, without a database or web server. `EmployeeService.Api.Tests` starts the whole application in memory and talks to it over HTTP. Those tests use an in-memory SQLite database (not the EF Core InMemory provider, which ignores unique indexes and foreign keys) and a fake clock, so "today" is whatever the test says it is.
 
-### A first walk through the API
+## Trying it out
 
-1. `POST /api/v1/employees` to join an employee with a start date in the past and an hourly rate. The response contains the employee's `id`. `GET /api/v1/employees` lists everyone.
-2. `POST /api/v1/employees/{employeeId}/time-entries` with `workDate`, `fromTime` and `toTime` to report worked time on a day of last month. Times are written as hours and minutes, for example `09:00`.
-3. `GET /api/v1/employees/{employeeId}/salary-preview?year=2026&month=10` to see the salary for that month without closing it.
-4. `POST /api/v1/salary-calculations` with `year` and `month` to calculate that month for all employees and lock it.
-5. Try to report time in the locked month: the service answers 409 with code `month-finalized`.
-6. `POST /api/v1/salary-calculations/{salaryCalculationId}/revocation` to revoke the calculation. The month is open again.
+Swagger UI is fine for a quick look, but for clicking through the API I prefer Postman. You can import the whole API into Postman as a collection straight from <https://localhost:7204/openapi/v1.json>.
+
+A short tour:
+
+1. Create an employee with `POST /api/v1/employees`:
+
+   ```json
+   {
+     "personalCode": "141078-12345",
+     "firstName": "Jānis",
+     "lastName": "Bērziņš",
+     "email": "jb@example.lv",
+     "startDate": "2026-10-01",
+     "hourlyRate": "25.45"
+   }
+   ```
+
+   The response has a `Location` header and the employee in the body, including a `_links` section that lists what you can do with this employee right now. GET links work as they are; for POST and PUT you need a body, and Swagger has examples for all of them.
+
+2. Report some time on a day last month with `POST /api/v1/employees/{employeeId}/time-entries`. You send `workDate`, `fromTime` and `toTime`; times are `HH:mm`, for example `09:00`.
+3. Have a look at what that month would pay: `GET /api/v1/employees/{employeeId}/salary-preview?year=2026&month=11`.
+4. Calculate the month for the whole company with `POST /api/v1/salary-calculations` and a body with `year` and `month`. This locks the month.
+5. Try to add another time entry in that month. You get a 409 with code `month-finalized`.
+6. Revoke the calculation with `POST /api/v1/salary-calculations/{salaryCalculationId}/revocation`, and the month is open again.
 
 ## Assumptions
 
-Each ambiguity in the brief is resolved by one explicit assumption.
+These are the places where I had to decide what the brief means.
 
-| Topic | Assumption |
-| --- | --- |
-| Company | One implicit company. There is no Company entity or resource. |
-| Person and employment | An employee record is permanent. Employment is a separate period with a start date, an optional end date and a rate history. |
-| Join, leave, re-join | Join creates the employee with a first period. Leave sets the period's end date. Re-join adds a new period to the same employee. Periods never overlap and are never deleted. |
-| Returning employee | Recognised by personal code, which is unique and cannot be changed. Joining with a registered personal code is refused, and the refusal links to the existing employee. |
-| Personal code | Latvian format: 11 digits, hyphen optional. Format check only, no checksum. |
-| Email | Required and unique, compared without regard to letter case. |
-| Active employee | Derived, not stored: the employee has a period covering the given date. |
-| Future dates | A start or end date may be in the future. The employee counts as employed only inside the period. |
-| Leaving | The end date is the last day of employment. It cannot be before the start date or before the last day the employee reported time for. |
-| Undoing a leave | Possible on the employee's latest period, by clearing the end date. |
-| Hourly rate | Belongs to the employment period, which keeps a rate history with effective-from dates. A raise adds a rate; it does not create a new period. |
-| Time entry | A work date with a from-time and a to-time in company local time, in whole minutes. No time zones. |
-| Entry across midnight | Not allowed. A night shift is reported as two entries. |
-| Breaks | Not modelled. An unpaid break is the gap between two entries. |
-| Inconsistent time reporting | Prevented by five rules, listed below. |
-| Salary | Gross only: reported time multiplied by the rate in force on the day. No tax, overtime or holiday coefficients. |
-| Salary period | A calendar month, calculated for the whole company at once, after the month has ended. |
-| Rounding | One salary line per employee, employment period and rate. Each line is rounded once to 2 places, half away from zero; totals are sums of lines. |
-| Finalized month | Its time entries cannot be added, changed or deleted, and a new hourly rate cannot take effect on or before its last day. |
-| Corrections after calculation | Revoke the calculation, correct the entries, calculate again. The revoked calculation stays readable. |
-| Currency | A single currency; amounts are decimals with 2 places. |
-| Security | No authentication or authorisation, as the brief states. |
+**One company.** "Company can have any number of employees" — I read this as a single, implicit company. There is no Company entity.
 
-### What "inconsistent time reporting" means here
+**An employee is a person, employment is a period.** The employee record stays forever. Each time someone works for the company they have an employment period: a start date, an optional end date and a history of hourly rates. Joining creates the employee and the first period, leaving sets the end date, and re-joining adds a new period to the same person. Periods never overlap and are never deleted, which is how "historical employment periods must be preserved" is covered.
 
-A time entry is refused when any of these holds:
+**Returning employees are recognised by personal code.** It is unique and can't be changed. If you try to create an employee whose personal code is already registered, you get a 409 with a link to the existing employee, which is the hint to use re-join instead. The code is checked for the Latvian format only (11 digits, hyphen optional), without the checksum.
 
-1. Its work date is outside the employee's employment periods.
-2. Its work date is in the future.
-3. It overlaps another entry of the same employee on the same day. Entries may share a start or end minute.
-4. It takes the day's total above the configured maximum (`TimeReporting:MaxHoursPerDay` in `appsettings.json`, default 12).
-5. Its month already has a finalized salary calculation.
+**Email** is required and unique, case-insensitively.
 
-The same checks apply when an entry is changed, compared against the employee's other entries of that day. Rule 5 also applies when an entry is deleted.
+**"Active" is not stored.** Someone is employed on a date if one of their periods covers that date. Start and end dates may be in the future; the person simply isn't employed outside the period.
+
+**Leaving.** The end date is the last working day. It can't be before the start date, and it can't be before the last day the employee already reported time for. A leave can be undone (the end date cleared) on the latest period, for the case where it was entered by mistake or the person stays after all.
+
+**Hourly rate belongs to the employment period**, with a date it takes effect from. A raise adds a new rate to the period. I didn't want a raise to look like leaving and re-joining.
+
+**Time entries** are a work date plus a from-time and a to-time, in whole minutes, in company local time. I didn't deal with time zones. An entry can't cross midnight, so a night shift is two entries. Breaks aren't modelled; an unpaid break is just the gap between two entries.
+
+**Salary** is gross only: minutes worked times the rate valid on that day. No taxes, overtime or holiday pay. It is calculated per calendar month, for everybody at once, and only after the month has ended. A single currency, amounts with two decimals.
+
+**Rounding.** The calculation has one line per employee, employment period and rate. Each line is rounded once to two decimals (half away from zero), and totals are sums of lines. Rounding per entry would have added up to different cents.
+
+**A calculated month is closed.** Its time entries can't be added, changed or deleted, and a new hourly rate can't take effect on or before the last day of that month. If something has to be corrected, you revoke the calculation, fix the entries and calculate again. The revoked calculation is kept and can still be read.
+
+**No authentication or authorisation**, as the brief says.
+
+### What counts as inconsistent time reporting
+
+This was the vaguest requirement. A time entry is refused if:
+
+1. the work date is outside the employee's employment periods,
+2. the work date is in the future,
+3. it overlaps another entry of the same employee on the same day (touching is fine: 09:00–12:00 and 12:00–13:00 are both accepted),
+4. it would take the day's total above the maximum, which is `TimeReporting:MaxHoursPerDay` in `appsettings.json` and 12 hours by default,
+5. its month has already been calculated.
+
+The same checks run when an entry is changed (compared against the other entries of that day), and the last one also stops deletes.
 
 ## Architecture
 
-The solution has four projects whose references all point inward to the Domain, plus two test projects.
+There are four projects, and the references only point inwards:
 
-```mermaid
-flowchart TD
-    Api["Api<br/>Controllers, requests and resources, error handling"]
-    Infrastructure["Infrastructure<br/>EF Core, SQLite, repositories"]
-    Application["Application<br/>Commands, queries and their handlers"]
-    Domain["Domain<br/>Aggregates, rules, repository interfaces"]
-    Api -->|calls| Application
-    Api -->|registers at startup| Infrastructure
-    Infrastructure -->|implements repositories of| Domain
-    Application --> Domain
+```
+Api ──────────► Application ──► Domain
+ │                                ▲
+ └─(startup)──► Infrastructure ───┘
 ```
 
-| Project | Responsibility |
-| --- | --- |
-| `EmployeeService.Domain` | Aggregates, value objects, domain services, repository interfaces, domain exceptions. References no other project and no framework package. |
-| `EmployeeService.Application` | One handler per use case, with a command or a query as its input: load, let the domain decide, save. |
-| `EmployeeService.Infrastructure` | EF Core context and mappings, repository implementations, migrations. |
-| `EmployeeService.Api` | Controllers, request and resource records, mappers, links, error handling, OpenAPI. |
+- **Domain** – aggregates, value objects, domain services, repository interfaces and exceptions. No references to EF Core or ASP.NET Core.
+- **Application** – one handler per use case. Each takes a command or a query, loads what it needs, lets the domain decide and saves.
+- **Infrastructure** – EF Core, the SQLite mappings, repositories and migrations.
+- **Api** – controllers, request and response records, mappers, links, error handling and OpenAPI.
 
-The Api project references Infrastructure only to register it at startup. Controllers never use it directly.
+The Api project references Infrastructure only so that `Program.cs` can register it.
 
 ### Domain model
 
-Three aggregates refer to each other by id only.
+There are three aggregates, and they refer to each other only by id:
 
-| Aggregate | Contains | Behaviour |
-| --- | --- | --- |
-| Employee | Personal data and its employment periods, each with a rate history | Join, leave, undo leave, re-join, change rate, update details, report time |
-| TimeEntry | Employee id, work date, time range | Update; the duration in minutes is derived |
-| SalaryCalculation | Month, status (Finalized or Revoked), timestamps and its lines | Finalize, revoke; the total is derived |
+- **Employee** holds the personal data and the employment periods, each period with its rate history. Join, leave, undo leave, re-join, change rate, update details and report time all go through it.
+- **TimeEntry** is the employee id, the work date and the time range. The minutes are calculated from the range.
+- **SalaryCalculation** is a month, a status (Finalized or Revoked), timestamps and the lines.
 
-- **Time entries are a separate aggregate** because they grow without bound. An entry is still created through the Employee, so the employment check stays inside the Employee aggregate.
-- **Rules that need more than one aggregate** live in two domain services, which read through repository interfaces: `TimeReportService` (overlap, daily limit, month lock) and `EmploymentService` (leave not before the last reported day, rate change not into a finalized month).
-- **Value objects guard their own shape:** `PersonalCode`, `Email`, `HourlyRate`, `TimeRange`, `Money`, `YearMonth`. An invalid one cannot be constructed.
-- **The salary preview and the monthly calculation use the same `SalaryCalculator`,** so they can never disagree.
+Time entries are their own aggregate because they keep growing for as long as the person works here, and I didn't want to load all of them every time an employee is touched. A new entry is still created by the Employee, though, so the "is this person employed on that day" check stays inside the Employee.
+
+Some rules need data from more than one aggregate, so they sit in two domain services that read through the repository interfaces. `TimeReportService` handles overlap, the daily limit and the month lock. `EmploymentService` makes sure a leave isn't before the last reported day and a rate change doesn't reach into a calculated month.
+
+Value objects check their own format, so an invalid `PersonalCode`, `Email`, `HourlyRate`, `TimeRange`, `Money` or `YearMonth` simply can't exist.
+
+The salary preview and the real calculation both use the same `SalaryCalculator`, so they can't give different numbers.
 
 ## Design decisions
 
-| Decision | Reason |
-| --- | --- |
-| Tactical domain-driven design | The business rules live in the model, where they can be unit tested without a database or web server. |
-| "Active" is derived from the periods | A stored flag would be a second source of truth and would need a background job to flip on a future end date. |
-| Rate history inside the employment period | A period means joined-to-left. Creating a new period for a raise would make a raise look like leaving and re-joining. |
-| Time entries as work date plus from and to | It makes the overlap rule possible, which is the strongest guard against inconsistent reporting. |
-| Durations as whole minutes | Integers avoid rounding drift. |
-| Salary calculation as a stored, immutable document | Something must record that a month was paid, so that later changes can be refused. Lines copy the rate and minutes, so the document stays correct whatever changes later. |
-| Revoke marks the document, it does not delete it | History is preserved, in the spirit of the brief. |
-| A rate cannot take effect on or before the last finalized day | A rate applies from its effective date onwards, so a date in an earlier, open month would still change the pay of a finalized one. |
-| An employee's view of salary calculations shows only that employee's lines | `GET /employees/{employeeId}/salary-calculations` must not reveal what colleagues were paid. |
-| Ids are GUIDs created in the domain (version 7) | An entity has its identity before it is saved, and tests need no database. Version 7 ids are time-ordered. |
-| Ids come from the URL, state from the body | Each value has one source per request, so a path and a body can never disagree. |
-| No period id in the leave, undo-leave and rate-change paths | An employee has at most one open period, so the id would carry no information. The period list still exposes every period with its id. |
-| One clock reading per request | "Today" is fixed when the request arrives, so every rule in one request sees the same date. Tests replace the clock. |
-| Web API controllers | Explicit grouping per resource. |
-| EF Core with SQLite | A real relational database with unique indexes, foreign keys and transactions, and nothing to install. The EF Core InMemory provider enforces none of these, so it was not used, also not in tests. |
-| Unique indexes behind the application checks | Personal code, email and "one finalized calculation per month" are checked in code for a clear answer, and by the database for the case of two simultaneous requests. |
-| Code-first OpenAPI | Idiomatic in .NET. The definition is generated from the code at build time and a copy is committed. |
-| Swagger UI in every environment | A reviewer can use it however the service is started. A production system would restrict it. |
-| 400 for invalid input, 409 for refusals by state | A 400 means the request can never be valid as sent; a 409 means it is valid but the current state refuses it. 400 is the ASP.NET Core default for invalid input, so it is used instead of 422. |
-| A specific exception class per rule | Tests assert the exact rule that fired, and one exception handler maps them all to HTTP 409. |
-| Commands, queries and handlers, without a mediator library | Each use case is one small class with a command or a query as its input, and a controller action asks for the handler it needs. A mediator such as MediatR would add a dispatcher and a pipeline for cross-cutting concerns, which this service does not need yet. |
+Some of these are covered above already; here is the rest, with the reasoning.
 
-## API overview
+**DDD-style domain model.** The business rules live in the domain classes, which means I can unit test them without a database. Controllers and handlers don't contain rules; they call the domain and translate the result.
 
-All routes start with `/api/v1`. URL paths use kebab-case; JSON properties and operation names use camelCase. Every operation is described in Swagger UI and in [openapi.json](openapi.json), where the operation name is the `operationId`.
+**Commands, queries and handlers, but no MediatR.** Every use case is one small class, and a controller action takes the handler it needs with `[FromServices]`. A mediator would add a dispatcher and a pipeline, and this service has nothing that needs a pipeline yet.
+
+**The salary calculation is stored as a document.** Something has to remember that a month was paid, otherwise there is nothing to refuse later changes against. The lines copy the rate and minutes, so the document stays correct even if data changes afterwards. Revoking only changes the status, nothing is deleted.
+
+**The rate rule is a bit stricter than it might first seem.** A rate applies from its effective date onwards, so a new rate starting in an earlier open month would also change the pay of a later month that is already calculated. That's why the effective date has to be after the last calculated month, not just outside of it.
+
+**An employee only sees their own salary lines.** `GET /employees/{employeeId}/salary-calculations` returns only that employee's part of each calculation, so it doesn't show what colleagues earned.
+
+**GUID ids (version 7), created in the domain.** An entity has its id before it's saved, which keeps the tests simple. Version 7 ids are ordered by time, which is nicer for indexes.
+
+**Ids come from the URL, everything else from the body.** So the path and the body can never disagree about which employee is meant.
+
+**No period id in the leave, undo-leave and rate-change routes.** An employee has at most one open period, so the id wouldn't tell the server anything new. The list of periods still shows every period with its id.
+
+**One clock reading per request.** "Today" is fixed when the request arrives, so every rule in that request sees the same date. In tests, the clock is replaced.
+
+**SQLite with EF Core.** Persistence was optional, but I wanted a real database with unique indexes, foreign keys and transactions, and SQLite needs no installation. The uniqueness of personal code and email, and "only one finalized calculation per month", are checked in code (for a clear error message) and also by unique indexes (for two requests arriving at the same time). The checks that read other rows, like overlap and the daily limit, run in the same transaction as the write.
+
+**Code-first OpenAPI.** The document is generated from the controllers, and the build writes it to `openapi.json`. Swagger UI is on in every environment so it's easy to review; in production I'd switch it off.
+
+**400 vs 409.** A 400 means the request can never be valid as sent (a missing field, a bad format, a to-time before the from-time). A 409 means the request is fine, but the current state doesn't allow it, and the same request could work at another time. I used 400 instead of 422 because it's what ASP.NET Core does by default.
+
+**One exception class per rule.** Tests can check exactly which rule fired, and one exception handler turns any domain exception into a 409.
+
+## API
+
+Everything is under `/api/v1`. Paths are kebab-case, JSON is camelCase. The operation names below are also the `operationId`s in [openapi.json](openapi.json).
 
 | Operation | Method and path |
 | --- | --- |
@@ -202,15 +193,17 @@ All routes start with `/api/v1`. URL paths use kebab-case; JSON properties and o
 | `getSalaryCalculation` | GET `/salary-calculations/{salaryCalculationId}` |
 | `revokeSalaryCalculation` | POST `/salary-calculations/{salaryCalculationId}/revocation` |
 
-Lists are returned inside an object, `{ "items": [ ... ] }`, so that paging data and links can be added without breaking clients.
+Lists come back wrapped in an object, `{ "items": [ ... ] }`, so I can add paging or links later without breaking anyone.
+
+The version is in the URL. A breaking change would go to `/api/v2`; adding things wouldn't.
 
 ### Paging
 
-`listEmployees` is paged: `?page=1&pageSize=20`, with page numbers from 1 and a page size of at most 100. The response holds `items`, `page`, `pageSize`, `totalCount` and `totalPages`, and a `_links` object with `self` and, when they exist, `next` and `previous`. Each link has an `href` and a `method`, so a client can walk the list without building URLs. The other lists are short by nature (one employee's periods, entries or calculations) and return everything.
+Only `listEmployees` is paged, with `?page=1&pageSize=20` (pages start at 1, page size is at most 100). The response has `items`, `page`, `pageSize`, `totalCount`, `totalPages`, and links to `self` and, where they exist, `next` and `previous`. The other lists belong to a single employee and are short, so they return everything.
 
 ### Links
 
-Employees, time entries and salary calculations carry a `_links` object. Each link is named after an operation and has an `href` and the HTTP `method` to use, so a client can move through the API without building URLs.
+Employees, time entries and salary calculations come with a `_links` object. Each link is named after an operation and has the address and the HTTP method:
 
 ```json
 {
@@ -225,30 +218,19 @@ Employees, time entries and salary calculations carry a `_links` object. Each li
 }
 ```
 
-A link is present only while its operation can succeed, so the response tells the client what it can do next:
+The idea is that a link is only there while the operation would succeed, so the client can see what's possible next without knowing the rules:
 
-| Resource | Link | Present when |
-| --- | --- | --- |
-| Employee | `self`, `updateEmployee`, `listEmploymentPeriods`, `listTimeEntries`, `previewSalary`, `listEmployeeSalaryCalculations` | Always |
-| Employee | `leaveEmployee`, `changeRate` | The employee has an open employment period |
-| Employee | `undoLeave`, `rejoinEmployee` | The employee has no open employment period |
-| Employee | `reportTime` | The employee is employed today |
-| Time entry | `self`, `updateTimeEntry`, `deleteTimeEntry` | Always |
-| Salary calculation | `self` | Always |
-| Salary calculation | `revokeSalaryCalculation` | The calculation is finalized |
-| Page of employees | `self`, `next`, `previous` | The page exists |
+- An employee always has `self`, `updateEmployee`, `listEmploymentPeriods`, `listTimeEntries`, `previewSalary` and `listEmployeeSalaryCalculations`.
+- While the employee has an open period, there are also `leaveEmployee` and `changeRate`. Without one, there are `undoLeave` and `rejoinEmployee` instead.
+- `reportTime` is there when the employee is employed today.
+- A time entry has `self`, `updateTimeEntry` and `deleteTimeEntry`.
+- A salary calculation has `self`, plus `revokeSalaryCalculation` while it is finalized.
 
-- **The link name is the OpenAPI `operationId`,** so a client finds the request body of a link by looking up that operation.
-- **Links are generated from the controller routes.** The address comes from the route template and the method from the action, so neither is written twice.
-- **Each condition asks the domain the same question the operation asks,** so a link and a refusal cannot disagree.
-
-### Versioning
-
-The version is in the URL. A breaking change would get `/api/v2`; additive changes would not.
+Because the link name is the `operationId`, you can find the request body for a link in the OpenAPI document. The addresses are built from the controller routes, and each link condition uses the same domain check as the operation itself, so a link and a refusal can't contradict each other.
 
 ### Errors
 
-Every error is an [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457) response with media type `application/problem+json` and an added `code` field for programs to act on.
+All errors are [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457) (`application/problem+json`). I added a `code` field that a client can switch on, and every error carries the `traceId` of the request so it can be found in the logs.
 
 ```json
 {
@@ -262,53 +244,49 @@ Every error is an [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9
 }
 ```
 
-| Status | Used for |
+- **400** – the request is invalid as sent: missing fields, wrong format, a to-time not after the from-time, a month outside 1–12. Code `validation`, with an `errors` object for field problems.
+- **404** – the resource doesn't exist, or it belongs to a different employee than the one in the URL. Code `not-found`.
+- **409** – the request is valid, but the current state refuses it. Codes below.
+- **500** – something unexpected; no internal details are returned.
+
+| Code (409) | When |
 | --- | --- |
-| 400 | The request can never be valid as sent: missing fields, bad formats, a to-time not later than the from-time, a month outside 1 to 12. Code `validation`; field-level problems add an `errors` object. |
-| 404 | The resource does not exist, or belongs to another employee than the one in the URL. Code `not-found`. |
-| 409 | The request is valid in itself, but the current state refuses it, for example re-joining an employee who is still employed. The same request could succeed at another moment. |
-| 500 | Unexpected failure, with no internal detail exposed. |
+| `personal-code-already-registered` | An employee with this personal code already exists. The response has an `existingEmployee` link. |
+| `email-already-registered` | Another employee already uses this email. |
+| `employee-already-employed` | Re-join while the employee still has an open period. |
+| `employee-not-employed` | Leave or rate change without an open period, or time reported on a day outside every period. |
+| `employment-period-overlap` | The new period would start on or before the end of the previous one. |
+| `invalid-employment-end-date` | The end date is before the start date, or before the last day with reported time. |
+| `leave-cannot-be-undone` | The latest period has no end date, so there's nothing to undo. |
+| `invalid-rate-effective-date` | The date isn't after the latest rate or after the last calculated month, or the period has already ended. |
+| `time-entry-in-future` | The work date is after today. |
+| `time-entry-overlap` | The entry overlaps another entry on the same day. |
+| `time-entry-daily-limit-exceeded` | The day's total would go over the maximum. |
+| `month-finalized` | The month is calculated, so its entries can't be added, changed or deleted. |
+| `salary-calculation-can-be-done-only-on-ended-month` | The month hasn't ended yet. |
+| `salary-calculation-already-exists` | The month already has a finalized calculation. |
+| `salary-calculation-has-already-been-revoked` | The calculation is already revoked. |
 
-Every error also carries a `traceId`, the id of the request, for finding it in logs and traces.
+## What I left out
 
-| Code (409) | Meaning |
-| --- | --- |
-| `personal-code-already-registered` | An employee with this personal code exists; the response links to it |
-| `email-already-registered` | Another employee already has this email |
-| `employee-already-employed` | Re-join while a period is open |
-| `employee-not-employed` | Leave or rate change with no open period, or time reported on a day outside any period |
-| `employment-period-overlap` | A new period would start on or before the end of the previous one |
-| `invalid-employment-end-date` | End date before the start date, or before the last day time was reported for |
-| `leave-cannot-be-undone` | The employee's latest period has no end date, so there is no leave to undo |
-| `invalid-rate-effective-date` | Rate date not after the latest rate, or not after the last finalized month, or the period has an end date |
-| `time-entry-in-future` | The work date is later than today |
-| `time-entry-overlap` | The entry overlaps another entry that day |
-| `time-entry-daily-limit-exceeded` | The day's total would be above the configured maximum |
-| `month-finalized` | Time entries of a finalized month cannot be added, changed or deleted |
-| `salary-calculation-can-be-done-only-on-ended-month` | The month to calculate has not ended |
-| `salary-calculation-already-exists` | The month already has a finalized calculation |
-| `salary-calculation-has-already-been-revoked` | The calculation is already revoked |
+I kept the scope to what the brief asks for. Things I deliberately didn't build:
 
-## Out of scope
-
-| Left out | A real system would |
-| --- | --- |
-| Tax, overtime, holiday and out-of-hours coefficients | Apply pay rules per country and contract |
-| Multiple companies, company-level settings | Add a Company aggregate |
-| Multiple currencies | Carry a currency on rates and amounts |
-| Audit trail of time entry changes | Keep a change history |
-| Adjustment postings | Correct a paid month in the next period instead of revoking |
-| Authentication and authorisation | Protect every operation |
-| Contract details such as agreement number and position | Store them on the employment period |
-| Correcting or removing an employment period or an hourly rate entered by mistake | Allow it while no time entry or finalized salary depends on the period or the rate |
+- tax, overtime, holiday and night-time coefficients,
+- several companies or company-level settings,
+- several currencies,
+- contract details such as agreement number or position,
+- a history of who changed which time entry,
+- adjustments in the next month instead of revoking a paid one,
+- fixing or removing an employment period or a rate that was entered by mistake (it would be safe as long as no time entries or finalized salary depend on it),
+- authentication and authorisation.
 
 ## What I would do next
 
-- **Filtering and sorting on the employee list,** and paging on the time entry list, which grows over the years.
-- **Finer link conditions.** The update and delete links of a time entry are always present; they could disappear while the entry's month is finalized, at the cost of one more query.
-- **A date range for the salary preview,** next to the calendar month.
-- **Authentication,** and Swagger UI restricted outside development.
-- **A record of who changed time entries and when.**
-- **Adjustment postings** in the following month, in place of revoke-and-recalculate.
-- **A server database.** On SQL Server I would cluster on a sequential key and keep the GUID as the public identifier, and review the transaction isolation of the overlap and daily-limit checks.
-- **A read model for the queries.** Commands and queries are separate types, but both still load the same aggregates. The list queries could read flat projections straight from the database.
+- Filtering and sorting on the employee list, and paging on time entries, since that list grows for years.
+- Hide the update and delete links of a time entry while its month is calculated. Right now they're always there; it costs one more query per entry.
+- A date range for the salary preview, not only a calendar month.
+- Authentication, and Swagger UI only in development.
+- An audit trail for time entry changes.
+- Corrections posted to the following month instead of revoke-and-recalculate.
+- A proper database server. On SQL Server I'd use a sequential `bigint` as the clustered key and keep the GUID as the public id, because SQL Server doesn't sort GUIDs the way version 7 expects. I'd also look again at the isolation level of the overlap and daily-limit checks.
+- Separate read models for the queries. Commands and queries are already separate classes, but both still load full aggregates; the lists could read flat projections straight from the database.
